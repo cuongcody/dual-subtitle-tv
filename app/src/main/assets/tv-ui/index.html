@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dual Subtitle TV</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #070b14;
+    --panel: rgba(15, 23, 42, 0.94);
+    --border: rgba(148, 163, 184, 0.22);
+    --accent: #6366f1;
+    --accent-glow: rgba(99, 102, 241, 0.45);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --ipa: #93c5fd;
+    --trans: #facc15;
+    --karaoke: #fde047;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    color: var(--text);
+    font-family: "Roboto", "Segoe UI", system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+
+  /* Fullscreen YouTube Player */
+  #player-layer {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 1;
+  }
+  #yt-player {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Top-right Circular Pre-Translation Progress & Status Pill */
+  #hud-top {
+    position: fixed;
+    top: 22px;
+    right: 28px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
+  }
+  .hud-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(10, 15, 28, 0.82);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 8px 16px 8px 12px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #e2e8f0;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  .hud-pill.visible { opacity: 1; }
+  .ring-wrap {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+  }
+  .ring-svg {
+    width: 34px;
+    height: 34px;
+    transform: rotate(-90deg);
+  }
+  .ring-bg {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.16);
+    stroke-width: 3.5;
+  }
+  .ring-fg {
+    fill: none;
+    stroke: #34d399;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-dasharray: 87.96;
+    stroke-dashoffset: 87.96;
+    transition: stroke-dashoffset 0.3s ease;
+  }
+  .ring-pct {
+    position: absolute;
+    font-size: 10px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  /* Toast Banner */
+  #toast {
+    position: fixed;
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    z-index: 40;
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid rgba(99, 102, 241, 0.55);
+    color: #f8fafc;
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-size: 18px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* 10-Foot Dual Subtitle Overlay */
+  #sub-overlay {
+    position: fixed;
+    left: 50%;
+    bottom: 42px;
+    transform: translateX(-50%);
+    z-index: 15;
+    width: min(92vw, 1380px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+  }
+  #sub-box {
+    background: rgba(7, 11, 20, 0.80);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px;
+    padding: 16px 30px 18px;
+    text-align: center;
+    max-width: 100%;
+    opacity: 0;
+    transition: opacity 0.14s ease;
+  }
+  #sub-box.visible { opacity: 1; }
+  #sub-orig {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 4px 12px;
+    line-height: 1.25;
+  }
+  .w-tok {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .w-ipa {
+    font-family: "Noto Sans", "Segoe UI", "Arial Unicode MS", sans-serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ipa);
+    line-height: 1.15;
+    min-height: 20px;
+    letter-spacing: 0.01em;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  }
+  .w-txt {
+    font-size: 38px;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+    transition: color 0.08s ease;
+  }
+  .w-tok.spoken .w-txt {
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .w-tok.active .w-txt {
+    color: var(--karaoke);
+    text-shadow: 0 0 18px rgba(250, 204, 21, 0.55), 0 2px 8px rgba(0, 0, 0, 0.95);
+  }
+  #sub-trans {
+    margin-top: 10px;
+    font-size: 31px;
+    font-weight: 600;
+    color: var(--trans);
+    line-height: 1.3;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+    transition: filter 0.18s ease, opacity 0.18s ease;
+  }
+  #sub-trans.blurred {
+    filter: blur(12px);
+    opacity: 0.55;
+  }
+
+  /* TV Home / Menu Overlay */
+  #menu-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: radial-gradient(circle at 20% 15%, rgba(79, 70, 229, 0.24), transparent 45%),
+                rgba(7, 11, 20, 0.95);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 52px;
+    transition: opacity 0.22s ease;
+  }
+  #menu-overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .menu-shell {
+    width: min(1240px, 100%);
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 34px;
+    align-items: stretch;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 28px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .brand-badge {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #4f46e5, #06b6d4);
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    font-weight: 800;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 32px;
+    letter-spacing: -0.02em;
+  }
+  .brand p {
+    margin: 4px 0 0;
+    font-size: 16px;
+    color: var(--muted);
+  }
+  .section-label {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 4px 0 -6px;
+  }
+  .video-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 15px 20px;
+    border-radius: 16px;
+    background: rgba(30, 41, 59, 0.72);
+    border: 2px solid transparent;
+    color: #f8fafc;
+    transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+  }
+  .menu-item.focused {
+    background: rgba(79, 70, 229, 0.28);
+    border-color: #818cf8;
+    box-shadow: 0 0 0 4px var(--accent-glow);
+    transform: scale(1.015);
+  }
+  .menu-item-title {
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .menu-item-sub {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .menu-tag {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(99, 102, 241, 0.24);
+    color: #c7d2fe;
+    white-space: nowrap;
+  }
+
+  /* QR & Remote Card */
+  .qr-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+    padding: 18px;
+    border-radius: 20px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid var(--border);
+  }
+  #qr-img {
+    width: 196px;
+    height: 196px;
+    border-radius: 14px;
+    background: #fff;
+    padding: 10px;
+    object-fit: contain;
+  }
+  #remote-url {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: #38bdf8;
+    word-break: break-all;
+  }
+  .remote-hint {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .keys-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 14px;
+    font-size: 15px;
+    color: #cbd5e1;
+  }
+  .key-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .kbd {
+    display: inline-block;
+    min-width: 54px;
+    text-align: center;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: rgba(51, 65, 85, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .status-line {
+    font-size: 14px;
+    color: #94a3b8;
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+  .status-line strong { color: #e2e8f0; }
+</style>
+</head>
+<body>
+
+<div id="player-layer">
+  <div id="yt-player"></div>
+</div>
+
+<div id="hud-top">
+  <div class="hud-pill" id="hud-pill">
+    <div class="ring-wrap">
+      <svg class="ring-svg" viewBox="0 0 36 36">
+        <circle class="ring-bg" cx="18" cy="18" r="14"></circle>
+        <circle class="ring-fg" id="ring-fg" cx="18" cy="18" r="14"></circle>
+      </svg>
+      <span class="ring-pct" id="ring-pct">0%</span>
+    </div>
+    <span id="hud-label">Microsoft Translate</span>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="sub-overlay">
+  <div id="sub-box">
+    <div id="sub-orig"></div>
+    <div id="sub-trans"></div>
+  </div>
+</div>
+
+<div id="menu-overlay">
+  <div class="menu-shell">
+    <div class="card">
+      <div class="brand">
+        <div class="brand-badge">CC</div>
+        <div>
+          <h1>Dual Subtitle TV</h1>
+          <p>YouTube dual subtitles with IPA phonetics &amp; Karaoke highlight</p>
+        </div>
+      </div>
+
+      <div class="section-label">Quick Start Videos (Use ↑ / ↓ and OK)</div>
+      <div class="video-list" id="menu-list"></div>
+
+      <div class="status-line">
+        <span>Engine: <strong id="st-engine">Microsoft Translate</strong></span>
+        <span>Target: <strong id="st-lang">VI</strong></span>
+        <span>IPA: <strong id="st-ipa">ON</strong></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">iPhone / Laptop Remote (Same Wi-Fi)</div>
+      <div class="qr-box">
+        <img id="qr-img" alt="Scan QR to open TV Remote">
+        <div id="remote-url">Loading Wi-Fi IP…</div>
+        <div class="remote-hint">
+          Scan QR or open the URL on your iPhone to paste any YouTube link,
+          switch to Private Cloud AI, and control playback.
+        </div>
+      </div>
+
+      <div class="section-label">TV Remote Controls</div>
+      <div class="keys-grid">
+        <div class="key-row"><span class="kbd">OK</span><span>Play / Pause</span></div>
+        <div class="key-row"><span class="kbd">← / →</span><span>Prev / Next Line</span></div>
+        <div class="key-row"><span class="kbd">↑</span><span>Repeat Line</span></div>
+        <div class="key-row"><span class="kbd">↓</span><span>Blur Translation</span></div>
+        <div class="key-row"><span class="kbd">BACK</span><span>Open / Close Menu</span></div>
+        <div class="key-row"><span class="kbd">MENU</span><span>Toggle Home</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const SETTINGS_KEY = 'dstv_settings_v1';
+  const CACHE_INDEX_KEY = 'dstv_cache_idx_v1';
+  const IPA_CACHE_KEY = 'dstv_ipa_cache_v1';
+  const MAX_CACHED_VIDEOS = 20;
+  const BATCH_SIZE = 15;
+  const RING_CIRC = 87.96;
+
+  const SAMPLE_VIDEOS = [
+    { id: 'UF8uR6Z6KLc', title: 'Steve Jobs — Stanford Commencement Speech', sub: 'Clear English · Classic Keynote', tag: '15 min' },
+    { id: '8S0FDjFBj8o', title: 'How to sound smart in your TEDx Talk', sub: 'TEDx · Everyday Spoken English', tag: '6 min' },
+    { id: 'MBRqu0YOH14', title: 'Optimistic Nihilism — Kurzgesagt', sub: 'Clear Narration · Science & Philosophy', tag: '6 min' },
+    { id: 'HeQX2HjkcNo', title: 'Math Has a Fatal Flaw — Veritasium', sub: 'Documentary · Natural Pace', tag: '34 min' }
+  ];
+
+  // Built-in instant IPA for top high-frequency English words
+  const COMMON_IPA = {
+    the:'/ðə/', be:'/biː/', to:'/tuː/', of:'/ʌv/', and:'/ænd/', a:'/ə/', in:'/ɪn/', that:'/ðæt/',
+    have:'/hæv/', i:'/aɪ/', it:'/ɪt/', for:'/fɔːr/', not:'/nɒt/', on:'/ɒn/', with:'/wɪð/',
+    he:'/hiː/', as:'/æz/', you:'/juː/', do:'/duː/', at:'/æt/', this:'/ðɪs/', but:'/bʌt/',
+    his:'/hɪz/', by:'/baɪ/', from:'/frɒm/', they:'/ðeɪ/', we:'/wiː/', say:'/seɪ/', her:'/hɜːr/',
+    she:'/ʃiː/', or:'/ɔːr/', an:'/æn/', will:'/wɪl/', my:'/maɪ/', one:'/wʌn/', all:'/ɔːl/',
+    would:'/wʊd/', there:'/ðɛər/', their:'/ðɛər/', what:'/wɒt/', so:'/soʊ/', up:'/ʌp/',
+    out:'/aʊt/', if:'/ɪf/', about:'/əˈbaʊt/', who:'/huː/', get:'/ɡɛt/', which:'/wɪtʃ/',
+    go:'/ɡoʊ/', me:'/miː/', when:'/wɛn/', make:'/meɪk/', can:'/kæn/', like:'/laɪk/',
+    time:'/taɪm/', no:'/noʊ/', just:'/dʒʌst/', him:'/hɪm/', know:'/noʊ/', take:'/teɪk/',
+    people:'/ˈpiːpəl/', into:'/ˈɪntuː/', year:'/jɪər/', your:'/jɔːr/', good:'/ɡʊd/',
+    some:'/sʌm/', could:'/kʊd/', them:'/ðɛm/', see:'/siː/', other:'/ˈʌðər/', than:'/ðæn/',
+    then:'/ðɛn/', now:'/naʊ/', look:'/lʊk/', only:'/ˈoʊnli/', come:'/kʌm/', its:'/ɪts/',
+    over:'/ˈoʊvər/', think:'/θɪŋk/', also:'/ˈɔːlsoʊ/', back:'/bæk/', after:'/ˈæftər/',
+    use:'/juːz/', two:'/tuː/', how:'/haʊ/', our:'/aʊər/', work:'/wɜːrk/', first:'/fɜːrst/',
+    well:'/wɛl/', way:'/weɪ/', even:'/ˈiːvən/', new:'/njuː/', want:'/wɒnt/', because:'/bɪˈkɒz/',
+    any:'/ˈɛni/', these:'/ðiːz/', give:'/ɡɪv/', day:'/deɪ/', most:'/moʊst/', us:'/ʌs/',
+    is:'/ɪz/', are:'/ɑːr/', was:'/wɒz/', were:'/wɜːr/', been:'/bɪn/', being:'/ˈbiːɪŋ/',
+    has:'/hæz/', had:'/hæd/', did:'/dɪd/', does:'/dʌz/', very:'/ˈvɛri/', really:'/ˈrɪəli/',
+    world:'/wɜːrld/', life:'/laɪf/', love:'/lʌv/', great:'/ɡreɪt/', right:'/raɪt/',
+    every:'/ˈɛvri/', never:'/ˈnɛvər/', always:'/ˈɔːlweɪz/', today:'/təˈdeɪ/', here:'/hɪər/'
+  };
+
+  let settings = loadSettings();
+  let ipaDict = loadIpaCache();
+  let ipaPending = new Set();
+
+  let ytPlayer = null;
+  let ytApiReady = false;
+  let pendingVideoId = null;
+
+  let currentVideoId = '';
+  let currentTitle = '';
+  let cues = []; // [{ start, end, text, words: [{ text, offset }] }]
+  let translations = new Map(); // index -> string
+  let activeCueIdx = -1;
+  let lastRenderedCueIdx = -1;
+  let lastActiveWordIdx = -1;
+  let cloudFallbackActive = false;
+  let prefetchRunId = 0;
+  let syncTimer = null;
+
+  let menuVisible = true;
+  let menuFocusIdx = 0;
+
+  // --- AndroidBridge Promise Wrapper ---
+  const pendingCalls = new Map();
+  let callSeq = 0;
+
+  window.__resolveAndroidCall = function (cbId, jsonStr) {
+    const entry = pendingCalls.get(cbId);
+    if (!entry) return;
+    pendingCalls.delete(cbId);
+    try {
+      entry.resolve(JSON.parse(jsonStr));
+    } catch (e) {
+      entry.resolve({ ok: false, error: 'Invalid JSON response' });
+    }
+  };
+
+  function callNative(method, ...args) {
+    return new Promise((resolve) => {
+      if (!window.AndroidBridge || typeof window.AndroidBridge[method] !== 'function') {
+        resolve({ ok: false, error: 'AndroidBridge unavailable' });
+        return;
+      }
+      const cbId = 'cb_' + (++callSeq);
+      pendingCalls.set(cbId, { resolve });
+      try {
+        window.AndroidBridge[method](cbId, ...args);
+      } catch (e) {
+        pendingCalls.delete(cbId);
+        resolve({ ok: false, error: String(e) });
+      }
+    });
+  }
+
+  // --- Persistence ---
+  function loadSettings() {
+    const defaults = {
+      provider: 'microsoft',
+      targetLang: 'vi',
+      cloudPassword: '',
+      showPhonetics: true,
+      karaokeHighlight: true,
+      blurTranslation: false
+    };
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (raw) return Object.assign(defaults, JSON.parse(raw));
+    } catch (_) {}
+    return defaults;
+  }
+
+  function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+    updateMenuStatus();
+  }
+
+  function loadIpaCache() {
+    const map = Object.assign({}, COMMON_IPA);
+    try {
+      const raw = localStorage.getItem(IPA_CACHE_KEY);
+      if (raw) Object.assign(map, JSON.parse(raw));
+    } catch (_) {}
+    return map;
+  }
+
+  function saveIpaCache() {
+    try {
+      const keys = Object.keys(ipaDict);
+      const trimmed = {};
+      const start = Math.max(0, keys.length - 3000);
+      for (let i = start; i < keys.length; i++) trimmed[keys[i]] = ipaDict[keys[i]];
+      localStorage.setItem(IPA_CACHE_KEY, JSON.stringify(trimmed));
+    } catch (_) {}
+  }
+
+  function videoCacheKey(videoId, provider, lang) {
+    return `dstv_tr_${videoId}_${provider}_${lang}`;
+  }
+
+  function loadVideoCache(videoId, provider, lang) {
+    try {
+      const raw = localStorage.getItem(videoCacheKey(videoId, provider, lang));
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveVideoCache(videoId, provider, lang, mapObj) {
+    try {
+      const key = videoCacheKey(videoId, provider, lang);
+      localStorage.setItem(key, JSON.stringify(mapObj));
+      let idx = [];
+      try { idx = JSON.parse(localStorage.getItem(CACHE_INDEX_KEY) || '[]'); } catch (_) {}
+      idx = idx.filter((k) => k !== key);
+      idx.push(key);
+      while (idx.length > MAX_CACHED_VIDEOS) {
+        const oldest = idx.shift();
+        if (oldest) localStorage.removeItem(oldest);
+      }
+      localStorage.setItem(CACHE_INDEX_KEY, JSON.stringify(idx));
+    } catch (_) {}
+  }
+
+  // --- Toast & HUD ---
+  let toastTimer = null;
+  function showToast(msg, ms = 2600) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  function engineDisplayName() {
+    if (cloudFallbackActive) return 'Microsoft (Fallback)';
+    switch (settings.provider) {
+      case 'vps_claude': return 'Cloud · Claude AI';
+      case 'vps_gemini': return 'Cloud · Gemini AI';
+      case 'google': return 'Google Translate';
+      default: return 'Microsoft Translate';
+    }
+  }
+
+  function updateHudProgress() {
+    const pill = document.getElementById('hud-pill');
+    const fg = document.getElementById('ring-fg');
+    const pctEl = document.getElementById('ring-pct');
+    const lbl = document.getElementById('hud-label');
+    if (!cues.length) {
+      pill.classList.remove('visible');
+      return;
+    }
+    const pct = Math.min(100, Math.round((translations.size / cues.length) * 100));
+    const offset = RING_CIRC * (1 - pct / 100);
+    fg.style.strokeDashoffset = String(offset.toFixed(2));
+    pctEl.textContent = pct + '%';
+    lbl.textContent = engineDisplayName();
+    pill.classList.add('visible');
+  }
+
+  // --- Menu UI ---
+  function getMenuItems() {
+    const items = [];
+    if (currentVideoId) {
+      items.push({
+        id: '__resume__',
+        title: '▶ Resume Current Video',
+        sub: currentTitle || currentVideoId,
+        tag: 'Playing'
+      });
+    }
+    return items.concat(SAMPLE_VIDEOS);
+  }
+
+  function renderMenu() {
+    const list = document.getElementById('menu-list');
+    const items = getMenuItems();
+    if (menuFocusIdx >= items.length) menuFocusIdx = items.length - 1;
+    if (menuFocusIdx < 0) menuFocusIdx = 0;
+
+    list.innerHTML = '';
+    items.forEach((item, idx) => {
+      const div = document.createElement('div');
+      div.className = 'menu-item' + (idx === menuFocusIdx ? ' focused' : '');
+      div.innerHTML =
+        `<div><div class="menu-item-title"></div><div class="menu-item-sub"></div></div>` +
+        `<span class="menu-tag"></span>`;
+      div.querySelector('.menu-item-title').textContent = item.title;
+      div.querySelector('.menu-item-sub').textContent = item.sub;
+      div.querySelector('.menu-tag').textContent = item.tag;
+      div.onclick = () => {
+        menuFocusIdx = idx;
+        activateMenuItem();
+      };
+      list.appendChild(div);
+    });
+    updateMenuStatus();
+  }
+
+  function updateMenuStatus() {
+    document.getElementById('st-engine').textContent = engineDisplayName();
+    document.getElementById('st-lang').textContent = (settings.targetLang || 'vi').toUpperCase();
+    document.getElementById('st-ipa').textContent = settings.showPhonetics ? 'ON' : 'OFF';
+  }
+
+  function setMenuVisible(show) {
+    menuVisible = show;
+    const el = document.getElementById('menu-overlay');
+    if (show) {
+      renderMenu();
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+    }
+  }
+
+  function activateMenuItem() {
+    const items = getMenuItems();
+    const chosen = items[menuFocusIdx];
+    if (!chosen) return;
+    if (chosen.id === '__resume__') {
+      setMenuVisible(false);
+      if (ytPlayer && ytPlayer.playVideo) ytPlayer.playVideo();
+      return;
+    }
+    loadVideo(chosen.id);
+  }
+
+  function initQrRemote() {
+    let url = 'http://192.168.x.x:8765';
+    try {
+      if (window.AndroidBridge && window.AndroidBridge.getRemoteUrl) {
+        url = window.AndroidBridge.getRemoteUrl();
+      }
+    } catch (_) {}
+    document.getElementById('remote-url').textContent = url;
+    const qrImg = document.getElementById('qr-img');
+    qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=' + encodeURIComponent(url);
+    qrImg.onerror = () => { qrImg.style.display = 'none'; };
+  }
+
+  // --- YouTube Video ID Extraction ---
+  function extractVideoId(input) {
+    if (!input) return '';
+    const s = String(input).trim();
+    if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+    const patterns = [
+      /[?&]v=([a-zA-Z0-9_-]{11})/,
+      /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+      /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+      /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/,
+      /youtube\.com\/live\/([a-zA-Z0-9_-]{11})/
+    ];
+    for (const p of patterns) {
+      const m = s.match(p);
+      if (m) return m[1];
+    }
+    return '';
+  }
+
+  // --- Parse json3 or XML TimedText ---
+  function parseTimedText(raw) {
+    if (!raw || !raw.trim()) return [];
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('{')) {
+      try {
+        const data = JSON.parse(trimmed);
+        const events = Array.isArray(data.events) ? data.events : [];
+        const out = [];
+        for (const ev of events) {
+          if (!ev || !Array.isArray(ev.segs) || typeof ev.tStartMs !== 'number') continue;
+          const start = ev.tStartMs / 1000;
+          const dur = (ev.dDurationMs || 2800) / 1000;
+          const words = [];
+          let fullText = '';
+          for (const seg of ev.segs) {
+            const txt = (seg.utf8 || '').replace(/\s+/g, ' ');
+            if (!txt.trim()) continue;
+            const segOffset = (seg.tOffsetMs || 0) / 1000;
+            const parts = txt.trim().split(' ');
+            for (const p of parts) {
+              if (!p) continue;
+              words.push({ text: p, offset: segOffset });
+            }
+            fullText += (fullText ? ' ' : '') + txt.trim();
+          }
+          fullText = fullText.replace(/\s+/g, ' ').trim();
+          if (!fullText) continue;
+          out.push({ start, end: start + dur, text: fullText, words });
+        }
+        // Clamp overlapping end times cleanly
+        for (let i = 0; i < out.length - 1; i++) {
+          if (out[i].end > out[i + 1].start) {
+            out[i].end = out[i + 1].start;
+          }
+        }
+        return out;
+      } catch (_) {}
+    }
+
+    // Fallback XML parser
+    try {
+      const doc = new DOMParser().parseFromString(trimmed, 'text/xml');
+      const nodes = doc.querySelectorAll('text');
+      const out = [];
+      nodes.forEach((n) => {
+        const start = parseFloat(n.getAttribute('start') || '0');
+        const dur = parseFloat(n.getAttribute('dur') || '2.8');
+        const text = (n.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!text) return;
+        const parts = text.split(' ').map((w) => ({ text: w, offset: null }));
+        out.push({ start, end: start + dur, text, words: parts });
+      });
+      return out;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  // --- YouTube IFrame API ---
+  window.onYouTubeIframeAPIReady = function () {
+    ytApiReady = true;
+    if (pendingVideoId) {
+      const vid = pendingVideoId;
+      pendingVideoId = null;
+      mountYouTubePlayer(vid);
+    }
+  };
+
+  function mountYouTubePlayer(videoId) {
+    if (!ytApiReady || !window.YT || !window.YT.Player) {
+      pendingVideoId = videoId;
+      return;
+    }
+    if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+      ytPlayer.loadVideoById(videoId);
+      return;
+    }
+    ytPlayer = new window.YT.Player('yt-player', {
+      videoId: videoId,
+      playerVars: {
+        autoplay: 1,
+        controls: 1,
+        rel: 0,
+        modestbranding: 1,
+        cc_load_policy: 0,
+        iv_load_policy: 3,
+        playsinline: 1
+      },
+      events: {
+        onReady: (e) => {
+          try { e.target.playVideo(); } catch (_) {}
+        }
+      }
+    });
+  }
+
+  // --- Load Video & Fetch Captions ---
+  async function loadVideo(urlOrId) {
+    const vid = extractVideoId(urlOrId);
+    if (!vid) {
+      showToast('Invalid YouTube URL');
+      return;
+    }
+
+    prefetchRunId++;
+    currentVideoId = vid;
+    currentTitle = '';
+    cues = [];
+    translations = new Map();
+    activeCueIdx = -1;
+    lastRenderedCueIdx = -1;
+    lastActiveWordIdx = -1;
+    cloudFallbackActive = false;
+
+    setMenuVisible(false);
+    document.getElementById('sub-box').classList.remove('visible');
+    showToast('Loading video & subtitles…');
+    mountYouTubePlayer(vid);
+
+    const res = await callNative('fetchYouTubeVideo', vid, 'en');
+    if (vid !== currentVideoId) return;
+
+    if (!res.ok) {
+      showToast('Subtitle error: ' + (res.error || 'Failed'), 4000);
+      return;
+    }
+
+    currentTitle = res.title || vid;
+    cues = parseTimedText(res.timedText || '');
+    if (!cues.length) {
+      showToast(res.error || 'No subtitles available for this video', 4000);
+      return;
+    }
+
+    // Hydrate cached translations if available
+    const cached = loadVideoCache(vid, settings.provider, settings.targetLang);
+    if (cached && typeof cached === 'object') {
+      for (const [k, v] of Object.entries(cached)) {
+        const idx = Number(k);
+        if (!Number.isNaN(idx) && typeof v === 'string' && v) {
+          translations.set(idx, v);
+        }
+      }
+    }
+
+    updateHudProgress();
+    showToast(`Loaded ${cues.length} subtitle lines`, 2200);
+    startSyncLoop();
+    startBackgroundPrefetch(prefetchRunId);
+  }
+
+  // --- Translation & IPA Prefetch Loop (runs even while paused) ---
+  async function translateBatch(indices) {
+    const texts = indices.map((i) => cues[i].text);
+    const targetLang = settings.targetLang || 'vi';
+    const useCloud = (settings.provider === 'vps_claude' || settings.provider === 'vps_gemini') && !cloudFallbackActive;
+
+    if (useCloud) {
+      if (!settings.cloudPassword) {
+        cloudFallbackActive = true;
+        showToast('Cloud AI password not set — using Microsoft Translate', 3000);
+      } else {
+        const providerName = settings.provider === 'vps_gemini' ? 'gemini' : 'claude';
+        const body = JSON.stringify({
+          provider: providerName,
+          texts: texts,
+          targetLang: targetLang,
+          videoTitle: currentTitle
+        });
+        const res = await callNative('callCloudAi', 'translate-batch', body, settings.cloudPassword);
+        if (res.ok && Array.isArray(res.translations) && res.translations.length === texts.length) {
+          return res.translations;
+        }
+        cloudFallbackActive = true;
+        showToast('Cloud AI unavailable — switched to Microsoft Translate', 3400);
+      }
+    }
+
+    if (settings.provider === 'google' && !cloudFallbackActive) {
+      const out = [];
+      for (const t of texts) {
+        const r = await callNative('translateGoogle', t, targetLang);
+        out.push(r.ok ? (r.translatedText || '') : '');
+      }
+      return out;
+    }
+
+    // Default: Microsoft Translate (Natural) batch API
+    const msRes = await callNative('translateMicrosoftBatch', JSON.stringify(texts), targetLang);
+    if (msRes.ok && Array.isArray(msRes.translations)) {
+      return msRes.translations;
+    }
+
+    // Fallback to Google single-line if Microsoft fails
+    const fb = [];
+    for (const t of texts) {
+      const r = await callNative('translateGoogle', t, targetLang);
+      fb.push(r.ok ? (r.translatedText || '') : '');
+    }
+    return fb;
+  }
+
+  function cleanWordForIpa(raw) {
+    return raw.toLowerCase().replace(/^[^a-z]+|[^a-z']+$/g, '');
+  }
+
+  async function prefetchIpaForIndices(indices, runId) {
+    if (!settings.showPhonetics) return;
+    const missing = [];
+    for (const idx of indices) {
+      const cue = cues[idx];
+      if (!cue) continue;
+      for (const w of cue.words) {
+        const clean = cleanWordForIpa(w.text);
+        if (clean.length >= 2 && !ipaDict[clean] && !ipaPending.has(clean)) {
+          ipaPending.add(clean);
+          missing.push(clean);
+        }
+      }
+    }
+    if (!missing.length) return;
+    const res = await callNative('fetchDatamuseIpaBatch', JSON.stringify(missing.slice(0, 35)));
+    if (runId !== prefetchRunId) return;
+    if (res.ok && res.data && typeof res.data === 'object') {
+      let added = 0;
+      for (const [k, v] of Object.entries(res.data)) {
+        if (v) {
+          ipaDict[k] = v;
+          added++;
+        }
+      }
+      if (added > 0) {
+        saveIpaCache();
+        if (activeCueIdx >= 0) {
+          lastRenderedCueIdx = -1; // refresh IPA on active cue
+        }
+      }
+    }
+  }
+
+  async function startBackgroundPrefetch(runId) {
+    const vid = currentVideoId;
+    const lang = settings.targetLang;
+
+    while (runId === prefetchRunId && cues.length > 0) {
+      const startFrom = Math.max(0, activeCueIdx);
+      const batch = [];
+
+      // Prioritize cues from current playback position onward
+      for (let i = startFrom; i < cues.length && batch.length < BATCH_SIZE; i++) {
+        if (!translations.has(i)) batch.push(i);
+      }
+      // Wrap around to earlier untranslated cues
+      if (batch.length < BATCH_SIZE) {
+        for (let i = 0; i < startFrom && batch.length < BATCH_SIZE; i++) {
+          if (!translations.has(i)) batch.push(i);
+        }
+      }
+
+      if (!batch.length) {
+        updateHudProgress();
+        break;
+      }
+
+      // Fetch IPA in parallel for this batch
+      prefetchIpaForIndices(batch, runId);
+
+      const translated = await translateBatch(batch);
+      if (runId !== prefetchRunId) return;
+
+      batch.forEach((cueIdx, j) => {
+        const txt = translated[j];
+        if (txt && typeof txt === 'string') {
+          translations.set(cueIdx, txt);
+        }
+      });
+
+      // Persist progress to localStorage cache
+      const obj = {};
+      translations.forEach((v, k) => { obj[k] = v; });
+      const activeProv = cloudFallbackActive ? 'microsoft' : settings.provider;
+      saveVideoCache(vid, activeProv, lang, obj);
+
+      updateHudProgress();
+      if (batch.includes(activeCueIdx)) {
+        const trEl = document.getElementById('sub-trans');
+        trEl.textContent = translations.get(activeCueIdx) || '';
+      }
+
+      await new Promise((r) => setTimeout(r, 120));
+    }
+  }
+
+  // --- Playback Sync & Karaoke Render ---
+  function findCueAtTime(t) {
+    for (let i = 0; i < cues.length; i++) {
+      if (t >= cues[i].start && t <= cues[i].end) return i;
+    }
+    return -1;
+  }
+
+  function computeActiveWordIdx(cue, t) {
+    if (!cue.words || !cue.words.length) return -1;
+    const rel = t - cue.start;
+    const hasOffsets = cue.words.some((w) => typeof w.offset === 'number' && w.offset > 0);
+    if (hasOffsets) {
+      let best = 0;
+      for (let i = 0; i < cue.words.length; i++) {
+        if ((cue.words[i].offset || 0) <= rel + 0.08) best = i;
+      }
+      return best;
+    }
+    // Weighted character fallback
+    const dur = Math.max(0.4, cue.end - cue.start);
+    const totalChars = cue.words.reduce((acc, w) => acc + Math.max(2, w.text.length), 0);
+    const frac = Math.max(0, Math.min(0.999, rel / dur));
+    let target = frac * totalChars;
+    for (let i = 0; i < cue.words.length; i++) {
+      target -= Math.max(2, cue.words[i].text.length);
+      if (target <= 0) return i;
+    }
+    return cue.words.length - 1;
+  }
+
+  function renderCue(idx, activeWord) {
+    const box = document.getElementById('sub-box');
+    const origEl = document.getElementById('sub-orig');
+    const transEl = document.getElementById('sub-trans');
+
+    if (idx < 0 || !cues[idx]) {
+      box.classList.remove('visible');
+      return;
+    }
+
+    const cue = cues[idx];
+    if (idx !== lastRenderedCueIdx) {
+      origEl.innerHTML = '';
+      cue.words.forEach((w, wi) => {
+        const span = document.createElement('span');
+        span.className = 'w-tok';
+        span.dataset.wi = String(wi);
+
+        if (settings.showPhonetics) {
+          const ipaSpan = document.createElement('span');
+          ipaSpan.className = 'w-ipa';
+          const clean = cleanWordForIpa(w.text);
+          ipaSpan.textContent = ipaDict[clean] || '';
+          span.appendChild(ipaSpan);
+        }
+
+        const txtSpan = document.createElement('span');
+        txtSpan.className = 'w-txt';
+        txtSpan.textContent = w.text;
+        span.appendChild(txtSpan);
+        origEl.appendChild(span);
+      });
+
+      transEl.textContent = translations.get(idx) || '…';
+      transEl.classList.toggle('blurred', !!settings.blurTranslation);
+      lastRenderedCueIdx = idx;
+      lastActiveWordIdx = -1;
+    }
+
+    if (settings.karaokeHighlight && activeWord !== lastActiveWordIdx) {
+      const children = origEl.children;
+      for (let i = 0; i < children.length; i++) {
+        children[i].classList.toggle('active', i === activeWord);
+        children[i].classList.toggle('spoken', i < activeWord);
+      }
+      lastActiveWordIdx = activeWord;
+    }
+
+    box.classList.add('visible');
+  }
+
+  function startSyncLoop() {
+    if (syncTimer) clearInterval(syncTimer);
+    syncTimer = setInterval(() => {
+      if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function' || !cues.length) return;
+      const t = ytPlayer.getCurrentTime();
+      const idx = findCueAtTime(t);
+      activeCueIdx = idx;
+      if (idx >= 0) {
+        const wIdx = settings.karaokeHighlight ? computeActiveWordIdx(cues[idx], t) : -1;
+        renderCue(idx, wIdx);
+      } else {
+        document.getElementById('sub-box').classList.remove('visible');
+      }
+    }, 80);
+  }
+
+  // --- Playback Controls ---
+  function togglePlayPause() {
+    if (!ytPlayer || typeof ytPlayer.getPlayerState !== 'function') return;
+    const st = ytPlayer.getPlayerState();
+    if (st === 1) {
+      ytPlayer.pauseVideo();
+      showToast('⏸ Paused', 1100);
+    } else {
+      ytPlayer.playVideo();
+      showToast('▶ Playing', 1100);
+    }
+  }
+
+  function jumpSentence(delta) {
+    if (!ytPlayer || !cues.length) return;
+    const t = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+    let base = activeCueIdx;
+    if (base < 0) {
+      base = cues.findIndex((c) => c.start >= t);
+      if (base < 0) base = cues.length - 1;
+    }
+    const target = Math.max(0, Math.min(cues.length - 1, base + delta));
+    ytPlayer.seekTo(cues[target].start + 0.02, true);
+    if (ytPlayer.playVideo) ytPlayer.playVideo();
+    showToast(delta === 0 ? '↻ Repeat Line' : (delta < 0 ? '⏮ Previous Line' : '⏭ Next Line'), 1000);
+  }
+
+  function toggleBlur() {
+    settings.blurTranslation = !settings.blurTranslation;
+    saveSettings();
+    document.getElementById('sub-trans').classList.toggle('blurred', settings.blurTranslation);
+    showToast(settings.blurTranslation ? '🙈 Translation Blurred' : '👁 Translation Revealed', 1400);
+  }
+
+  // --- TV Remote D-Pad Handler ---
+  window.onTvKey = function (key) {
+    if (menuVisible) {
+      const count = getMenuItems().length;
+      if (key === 'UP') {
+        menuFocusIdx = (menuFocusIdx - 1 + count) % count;
+        renderMenu();
+      } else if (key === 'DOWN') {
+        menuFocusIdx = (menuFocusIdx + 1) % count;
+        renderMenu();
+      } else if (key === 'OK') {
+        activateMenuItem();
+      } else if ((key === 'BACK' || key === 'MENU') && currentVideoId) {
+        setMenuVisible(false);
+      }
+      return;
+    }
+
+    switch (key) {
+      case 'OK': togglePlayPause(); break;
+      case 'LEFT': jumpSentence(-1); break;
+      case 'RIGHT': jumpSentence(1); break;
+      case 'UP': jumpSentence(0); break;
+      case 'DOWN': toggleBlur(); break;
+      case 'BACK':
+      case 'MENU':
+        setMenuVisible(true);
+        break;
+    }
+  };
+
+  // --- iPhone LAN Remote Command Handler ---
+  window.onLanRemoteCommand = function (action, payload) {
+    if (action === 'play' && payload && payload.url) {
+      loadVideo(payload.url);
+      return;
+    }
+    if (action === 'control' && payload && payload.command) {
+      switch (payload.command) {
+        case 'prev': jumpSentence(-1); break;
+        case 'next': jumpSentence(1); break;
+        case 'repeat': jumpSentence(0); break;
+        case 'toggle': togglePlayPause(); break;
+        case 'blur': toggleBlur(); break;
+        case 'menu': setMenuVisible(!menuVisible); break;
+      }
+      return;
+    }
+    if (action === 'settings' && payload) {
+      const prevProvider = settings.provider;
+      const prevLang = settings.targetLang;
+      if (payload.provider) settings.provider = payload.provider;
+      if (payload.targetLang) settings.targetLang = payload.targetLang;
+      if (typeof payload.cloudPassword === 'string' && payload.cloudPassword.length > 0) {
+        settings.cloudPassword = payload.cloudPassword;
+      }
+      if (typeof payload.showPhonetics === 'boolean') settings.showPhonetics = payload.showPhonetics;
+      if (typeof payload.karaokeHighlight === 'boolean') settings.karaokeHighlight = payload.karaokeHighlight;
+      if (typeof payload.blurTranslation === 'boolean') settings.blurTranslation = payload.blurTranslation;
+
+      saveSettings();
+      lastRenderedCueIdx = -1;
+      document.getElementById('sub-trans').classList.toggle('blurred', settings.blurTranslation);
+      showToast('✓ Settings updated from Remote', 2200);
+
+      if (currentVideoId && (prevProvider !== settings.provider || prevLang !== settings.targetLang)) {
+        cloudFallbackActive = false;
+        translations = new Map();
+        const cached = loadVideoCache(currentVideoId, settings.provider, settings.targetLang);
+        if (cached) {
+          for (const [k, v] of Object.entries(cached)) {
+            const idx = Number(k);
+            if (!Number.isNaN(idx) && v) translations.set(idx, v);
+          }
+        }
+        prefetchRunId++;
+        updateHudProgress();
+        startBackgroundPrefetch(prefetchRunId);
+      }
+    }
+  };
+
+  // Boot
+  initQrRemote();
+  renderMenu();
+
+  // Load YouTube IFrame API asynchronously
+  const tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+})();
+</script>
+</body>
+</html>
