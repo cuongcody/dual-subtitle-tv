@@ -30,11 +30,17 @@ class MainActivity : AppCompatActivity() {
             settings.mediaPlaybackRequiresUserGesture = false
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             settings.cacheMode = WebSettings.LOAD_DEFAULT
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            settings.textZoom = 100
+            isFocusable = true
+            isFocusableInTouchMode = true
             webViewClient = WebViewClient()
             webChromeClient = WebChromeClient()
             addJavascriptInterface(TvJsBridge(), "AndroidBridge")
         }
         setContentView(webView)
+        webView.requestFocus()
 
         lanServer = LanRemoteServer(8765) { action, payload ->
             runOnUiThread {
@@ -65,21 +71,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) {
-            val mapped = when (event.keyCode) {
-                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "OK"
-                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> "LEFT"
-                KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> "RIGHT"
-                KeyEvent.KEYCODE_DPAD_UP -> "UP"
-                KeyEvent.KEYCODE_DPAD_DOWN -> "DOWN"
-                KeyEvent.KEYCODE_MENU -> "MENU"
-                KeyEvent.KEYCODE_BACK -> "BACK"
-                else -> null
-            }
-            if (mapped != null) {
+        val mapped = when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "OK"
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> "LEFT"
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> "RIGHT"
+            KeyEvent.KEYCODE_DPAD_UP -> "UP"
+            KeyEvent.KEYCODE_DPAD_DOWN -> "DOWN"
+            KeyEvent.KEYCODE_MENU -> "MENU"
+            KeyEvent.KEYCODE_BACK -> "BACK"
+            else -> null
+        }
+        if (mapped != null) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
                 webView.evaluateJavascript("window.onTvKey && window.onTvKey('$mapped');", null)
-                return true
             }
+            // Consume both ACTION_DOWN and ACTION_UP so Android/WebView doesn't double-trigger or steal focus
+            return true
         }
         return super.dispatchKeyEvent(event)
     }
@@ -95,6 +102,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class TvJsBridge {
+        @JavascriptInterface
+        fun exitApp() {
+            runOnUiThread { finish() }
+        }
+
         @JavascriptInterface
         fun getRemoteUrl(): String {
             return "http://${LanRemoteServer.getLocalIpv4Address()}:8765"

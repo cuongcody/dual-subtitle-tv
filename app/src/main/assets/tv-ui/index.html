@@ -2,16 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Dual Subtitle TV</title>
 <style>
   :root {
     color-scheme: dark;
     --bg: #070b14;
     --panel: rgba(15, 23, 42, 0.94);
-    --border: rgba(148, 163, 184, 0.22);
+    --border: rgba(148, 163, 184, 0.24);
     --accent: #6366f1;
-    --accent-glow: rgba(99, 102, 241, 0.45);
+    --accent-glow: rgba(99, 102, 241, 0.55);
     --text: #f8fafc;
     --muted: #94a3b8;
     --ipa: #93c5fd;
@@ -22,8 +22,8 @@
   html, body {
     margin: 0;
     padding: 0;
-    width: 100%;
-    height: 100%;
+    width: 100vw;
+    height: 100vh;
     overflow: hidden;
     background: #000;
     color: var(--text);
@@ -46,23 +46,23 @@
   /* Top-right Circular Pre-Translation Progress & Status Pill */
   #hud-top {
     position: fixed;
-    top: 22px;
-    right: 28px;
+    top: 3vh;
+    right: 3vw;
     z-index: 20;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 1vw;
     pointer-events: none;
   }
   .hud-pill {
     display: flex;
     align-items: center;
-    gap: 10px;
-    background: rgba(10, 15, 28, 0.82);
+    gap: 0.8vw;
+    background: rgba(10, 15, 28, 0.84);
     border: 1px solid var(--border);
     border-radius: 999px;
-    padding: 8px 16px 8px 12px;
-    font-size: 16px;
+    padding: 0.8vh 1.4vw 0.8vh 0.9vw;
+    font-size: clamp(11px, 1.8vh, 16px);
     font-weight: 600;
     color: #e2e8f0;
     opacity: 0;
@@ -71,14 +71,14 @@
   .hud-pill.visible { opacity: 1; }
   .ring-wrap {
     position: relative;
-    width: 34px;
-    height: 34px;
+    width: clamp(22px, 3.8vh, 34px);
+    height: clamp(22px, 3.8vh, 34px);
     display: grid;
     place-items: center;
   }
   .ring-svg {
-    width: 34px;
-    height: 34px;
+    width: 100%;
+    height: 100%;
     transform: rotate(-90deg);
   }
   .ring-bg {
@@ -97,7 +97,7 @@
   }
   .ring-pct {
     position: absolute;
-    font-size: 10px;
+    font-size: clamp(7px, 1.1vh, 10px);
     font-weight: 700;
     color: #fff;
   }
@@ -105,44 +105,45 @@
   /* Toast Banner */
   #toast {
     position: fixed;
-    top: 22px;
+    top: 3vh;
     left: 50%;
-    transform: translateX(-50%) translateY(-16px);
+    transform: translateX(-50%) translateY(-10px);
     z-index: 40;
-    background: rgba(15, 23, 42, 0.94);
-    border: 1px solid rgba(99, 102, 241, 0.55);
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid rgba(99, 102, 241, 0.65);
     color: #f8fafc;
-    padding: 12px 24px;
+    padding: 1vh 2vw;
     border-radius: 999px;
-    font-size: 18px;
+    font-size: clamp(12px, 2vh, 18px);
     font-weight: 600;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.22s ease, transform 0.22s ease;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    white-space: nowrap;
   }
   #toast.show {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
 
-  /* 10-Foot Dual Subtitle Overlay */
+  /* 10-Foot Dual Subtitle Overlay (viewport-scaled for 960x540 & 1920x1080 TVs) */
   #sub-overlay {
     position: fixed;
     left: 50%;
-    bottom: 42px;
+    bottom: 4.5vh;
     transform: translateX(-50%);
     z-index: 15;
-    width: min(92vw, 1380px);
+    width: 90vw;
     display: flex;
     flex-direction: column;
     align-items: center;
     pointer-events: none;
   }
   #sub-box {
-    background: rgba(7, 11, 20, 0.80);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 18px;
-    padding: 16px 30px 18px;
+    background: rgba(7, 11, 20, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: clamp(10px, 1.8vh, 18px);
+    padding: 1.4vh 2.4vw 1.6vh;
     text-align: center;
     max-width: 100%;
     opacity: 0;
@@ -154,8 +155,8 @@
     flex-wrap: wrap;
     justify-content: center;
     align-items: flex-end;
-    gap: 4px 12px;
-    line-height: 1.25;
+    gap: 0.4vh 0.9vw;
+    line-height: 1.2;
   }
   .w-tok {
     display: inline-flex;
@@ -164,19 +165,18 @@
   }
   .w-ipa {
     font-family: "Noto Sans", "Segoe UI", "Arial Unicode MS", sans-serif;
-    font-size: 17px;
+    font-size: clamp(10px, 1.9vh, 18px);
     font-weight: 500;
     color: var(--ipa);
-    line-height: 1.15;
-    min-height: 20px;
-    letter-spacing: 0.01em;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    line-height: 1.1;
+    min-height: 1.2em;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
   }
   .w-txt {
-    font-size: 38px;
+    font-size: clamp(18px, 3.8vh, 40px);
     font-weight: 700;
     color: #ffffff;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
     transition: color 0.08s ease;
   }
   .w-tok.spoken .w-txt {
@@ -184,195 +184,240 @@
   }
   .w-tok.active .w-txt {
     color: var(--karaoke);
-    text-shadow: 0 0 18px rgba(250, 204, 21, 0.55), 0 2px 8px rgba(0, 0, 0, 0.95);
+    text-shadow: 0 0 14px rgba(250, 204, 21, 0.55), 0 2px 6px rgba(0, 0, 0, 0.95);
   }
   #sub-trans {
-    margin-top: 10px;
-    font-size: 31px;
+    margin-top: 0.9vh;
+    font-size: clamp(15px, 3.1vh, 32px);
     font-weight: 600;
     color: var(--trans);
-    line-height: 1.3;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+    line-height: 1.28;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
     transition: filter 0.18s ease, opacity 0.18s ease;
   }
   #sub-trans.blurred {
-    filter: blur(12px);
-    opacity: 0.55;
+    filter: blur(10px);
+    opacity: 0.5;
   }
 
-  /* TV Home / Menu Overlay */
+  /* TV Home / Menu Overlay — Strictly fits 100vw x 100vh with TV overscan safe margin */
   #menu-overlay {
     position: fixed;
     inset: 0;
     z-index: 30;
     background: radial-gradient(circle at 20% 15%, rgba(79, 70, 229, 0.24), transparent 45%),
-                rgba(7, 11, 20, 0.95);
+                rgba(7, 11, 20, 0.96);
     display: flex;
-    align-items: center;
+    align-items: stretch;
     justify-content: center;
-    padding: 36px 52px;
-    transition: opacity 0.22s ease;
+    padding: 3.5vh 3.5vw;
+    transition: opacity 0.2s ease;
   }
   #menu-overlay.hidden {
     opacity: 0;
     pointer-events: none;
   }
   .menu-shell {
-    width: min(1240px, 100%);
+    width: 100%;
+    height: 100%;
     display: grid;
-    grid-template-columns: 1.15fr 0.85fr;
-    gap: 34px;
-    align-items: stretch;
+    grid-template-columns: 1.18fr 0.82fr;
+    gap: 2.2vw;
   }
   .card {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 24px;
-    padding: 28px 32px;
+    border-radius: clamp(12px, 2vh, 20px);
+    padding: 2.2vh 2vw;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 1.3vh;
+    min-height: 0;
+    overflow: hidden;
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 1vw;
+    flex-shrink: 0;
   }
   .brand-badge {
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
+    width: clamp(30px, 5.2vh, 46px);
+    height: clamp(30px, 5.2vh, 46px);
+    border-radius: clamp(8px, 1.4vh, 12px);
     background: linear-gradient(135deg, #4f46e5, #06b6d4);
     display: grid;
     place-items: center;
-    font-size: 24px;
+    font-size: clamp(13px, 2.4vh, 20px);
     font-weight: 800;
+    flex-shrink: 0;
   }
   .brand h1 {
     margin: 0;
-    font-size: 32px;
-    letter-spacing: -0.02em;
+    font-size: clamp(16px, 3vh, 28px);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
   }
   .brand p {
-    margin: 4px 0 0;
-    font-size: 16px;
+    margin: 0.3vh 0 0;
+    font-size: clamp(10px, 1.65vh, 14px);
     color: var(--muted);
   }
   .section-label {
-    font-size: 14px;
+    font-size: clamp(9px, 1.45vh, 12px);
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--muted);
-    margin: 4px 0 -6px;
+    flex-shrink: 0;
   }
   .video-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 1vh;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.3vh 0.2vw;
   }
   .menu-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 15px 20px;
-    border-radius: 16px;
-    background: rgba(30, 41, 59, 0.72);
+    gap: 1vw;
+    padding: 1.3vh 1.3vw;
+    border-radius: clamp(8px, 1.4vh, 14px);
+    background: rgba(30, 41, 59, 0.78);
     border: 2px solid transparent;
     color: #f8fafc;
-    transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 0.1s ease, background 0.1s ease;
   }
   .menu-item.focused {
-    background: rgba(79, 70, 229, 0.28);
-    border-color: #818cf8;
-    box-shadow: 0 0 0 4px var(--accent-glow);
-    transform: scale(1.015);
+    background: rgba(79, 70, 229, 0.45);
+    border-color: #ffffff;
+    box-shadow: 0 0 0 2px var(--accent-glow);
+  }
+  .menu-item-main {
+    min-width: 0;
+    flex: 1;
   }
   .menu-item-title {
-    font-size: 20px;
+    font-size: clamp(12px, 2.15vh, 19px);
     font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .menu-item-sub {
-    font-size: 14px;
+    font-size: clamp(10px, 1.55vh, 13px);
     color: var(--muted);
-    margin-top: 3px;
+    margin-top: 0.25vh;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .menu-tag {
-    font-size: 13px;
+    font-size: clamp(9px, 1.45vh, 12px);
     font-weight: 700;
-    padding: 5px 10px;
+    padding: 0.4vh 0.8vw;
     border-radius: 999px;
-    background: rgba(99, 102, 241, 0.24);
-    color: #c7d2fe;
+    background: rgba(99, 102, 241, 0.3);
+    color: #e0e7ff;
     white-space: nowrap;
+    flex-shrink: 0;
   }
 
-  /* QR & Remote Card */
-  .qr-box {
+  /* Right Column: Compact QR + Remote Settings */
+  .qr-row {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    text-align: center;
-    gap: 14px;
-    padding: 18px;
-    border-radius: 20px;
-    background: rgba(15, 23, 42, 0.85);
+    gap: 1.2vw;
+    padding: 1.2vh 1.2vw;
+    border-radius: clamp(10px, 1.6vh, 16px);
+    background: rgba(15, 23, 42, 0.9);
     border: 1px solid var(--border);
+    flex-shrink: 0;
   }
   #qr-img {
-    width: 196px;
-    height: 196px;
-    border-radius: 14px;
+    width: clamp(72px, 16vh, 130px);
+    height: clamp(72px, 16vh, 130px);
+    border-radius: 8px;
     background: #fff;
-    padding: 10px;
+    padding: 4px;
     object-fit: contain;
+    flex-shrink: 0;
+  }
+  .qr-info {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5vh;
   }
   #remote-url {
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
-    font-size: 22px;
+    font-size: clamp(11px, 2vh, 17px);
     font-weight: 700;
     color: #38bdf8;
     word-break: break-all;
   }
   .remote-hint {
-    font-size: 15px;
+    font-size: clamp(9px, 1.5vh, 13px);
     color: var(--muted);
-    line-height: 1.45;
+    line-height: 1.35;
   }
-  .keys-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px 14px;
-    font-size: 15px;
-    color: #cbd5e1;
+
+  .settings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8vh;
+    flex: 1;
+    min-height: 0;
   }
-  .key-row {
+  .set-item {
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: space-between;
+    padding: 1.05vh 1.1vw;
+    border-radius: clamp(8px, 1.2vh, 12px);
+    background: rgba(30, 41, 59, 0.72);
+    border: 2px solid transparent;
+    font-size: clamp(11px, 1.85vh, 16px);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .set-item.focused {
+    background: rgba(79, 70, 229, 0.45);
+    border-color: #ffffff;
+    box-shadow: 0 0 0 2px var(--accent-glow);
+  }
+  .set-val {
+    color: #38bdf8;
+    font-weight: 700;
+  }
+
+  .keys-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5vh 1vw;
+    font-size: clamp(9px, 1.45vh, 12px);
+    color: #cbd5e1;
+    border-top: 1px solid var(--border);
+    padding-top: 1vh;
+    flex-shrink: 0;
   }
   .kbd {
     display: inline-block;
-    min-width: 54px;
-    text-align: center;
-    padding: 3px 8px;
-    border-radius: 8px;
-    background: rgba(51, 65, 85, 0.9);
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    font-size: 13px;
+    padding: 0.15vh 0.45vw;
+    border-radius: 5px;
+    background: rgba(51, 65, 85, 0.95);
+    border: 1px solid rgba(148, 163, 184, 0.4);
     font-weight: 700;
     color: #fff;
+    margin-right: 0.25vw;
   }
-  .status-line {
-    font-size: 14px;
-    color: #94a3b8;
-    display: flex;
-    justify-content: space-between;
-    border-top: 1px solid var(--border);
-    padding-top: 12px;
-  }
-  .status-line strong { color: #e2e8f0; }
 </style>
 </head>
 <body>
@@ -410,40 +455,36 @@
         <div class="brand-badge">CC</div>
         <div>
           <h1>Dual Subtitle TV</h1>
-          <p>YouTube dual subtitles with IPA phonetics &amp; Karaoke highlight</p>
+          <p>YouTube Dual Subtitles · IPA Phonetics · Karaoke Highlight</p>
         </div>
       </div>
 
-      <div class="section-label">Quick Start Videos (Use ↑ / ↓ and OK)</div>
+      <div class="section-label">Quick Start Videos (↑ / ↓ select · OK play · → settings)</div>
       <div class="video-list" id="menu-list"></div>
 
-      <div class="status-line">
-        <span>Engine: <strong id="st-engine">Microsoft Translate</strong></span>
-        <span>Target: <strong id="st-lang">VI</strong></span>
-        <span>IPA: <strong id="st-ipa">ON</strong></span>
+      <div class="keys-bar">
+        <span><span class="kbd">OK</span>Play/Pause</span>
+        <span><span class="kbd">←/→</span>Prev/Next Line</span>
+        <span><span class="kbd">↑</span>Repeat</span>
+        <span><span class="kbd">↓</span>Blur</span>
+        <span><span class="kbd">BACK</span>Menu / Exit</span>
       </div>
     </div>
 
     <div class="card">
       <div class="section-label">iPhone / Laptop Remote (Same Wi-Fi)</div>
-      <div class="qr-box">
-        <img id="qr-img" alt="Scan QR to open TV Remote">
-        <div id="remote-url">Loading Wi-Fi IP…</div>
-        <div class="remote-hint">
-          Scan QR or open the URL on your iPhone to paste any YouTube link,
-          switch to Private Cloud AI, and control playback.
+      <div class="qr-row">
+        <img id="qr-img" alt="QR">
+        <div class="qr-info">
+          <div id="remote-url">Loading Wi-Fi IP…</div>
+          <div class="remote-hint">
+            Scan QR or open URL on your iPhone to paste any YouTube link &amp; enter Cloud AI password.
+          </div>
         </div>
       </div>
 
-      <div class="section-label">TV Remote Controls</div>
-      <div class="keys-grid">
-        <div class="key-row"><span class="kbd">OK</span><span>Play / Pause</span></div>
-        <div class="key-row"><span class="kbd">← / →</span><span>Prev / Next Line</span></div>
-        <div class="key-row"><span class="kbd">↑</span><span>Repeat Line</span></div>
-        <div class="key-row"><span class="kbd">↓</span><span>Blur Translation</span></div>
-        <div class="key-row"><span class="kbd">BACK</span><span>Open / Close Menu</span></div>
-        <div class="key-row"><span class="kbd">MENU</span><span>Toggle Home</span></div>
-      </div>
+      <div class="section-label">Quick TV Settings (← videos · ↑/↓ · OK toggle)</div>
+      <div class="settings-list" id="settings-list"></div>
     </div>
   </div>
 </div>
@@ -459,14 +500,14 @@
   const BATCH_SIZE = 15;
   const RING_CIRC = 87.96;
 
+  const PROVIDERS = ['microsoft', 'google', 'vps_claude', 'vps_gemini'];
   const SAMPLE_VIDEOS = [
-    { id: 'UF8uR6Z6KLc', title: 'Steve Jobs — Stanford Commencement Speech', sub: 'Clear English · Classic Keynote', tag: '15 min' },
-    { id: '8S0FDjFBj8o', title: 'How to sound smart in your TEDx Talk', sub: 'TEDx · Everyday Spoken English', tag: '6 min' },
-    { id: 'MBRqu0YOH14', title: 'Optimistic Nihilism — Kurzgesagt', sub: 'Clear Narration · Science & Philosophy', tag: '6 min' },
-    { id: 'HeQX2HjkcNo', title: 'Math Has a Fatal Flaw — Veritasium', sub: 'Documentary · Natural Pace', tag: '34 min' }
+    { id: 'UF8uR6Z6KLc', title: 'Steve Jobs — Stanford Commencement Speech', sub: 'Clear English · Classic Keynote', tag: '15m' },
+    { id: '8S0FDjFBj8o', title: 'How to sound smart in your TEDx Talk', sub: 'TEDx · Everyday Spoken English', tag: '6m' },
+    { id: 'MBRqu0YOH14', title: 'Optimistic Nihilism — Kurzgesagt', sub: 'Clear Narration · Science & Philosophy', tag: '6m' },
+    { id: 'HeQX2HjkcNo', title: 'Math Has a Fatal Flaw — Veritasium', sub: 'Documentary · Natural Pace', tag: '34m' }
   ];
 
-  // Built-in instant IPA for top high-frequency English words
   const COMMON_IPA = {
     the:'/ðə/', be:'/biː/', to:'/tuː/', of:'/ʌv/', and:'/ænd/', a:'/ə/', in:'/ɪn/', that:'/ðæt/',
     have:'/hæv/', i:'/aɪ/', it:'/ɪt/', for:'/fɔːr/', not:'/nɒt/', on:'/ɒn/', with:'/wɪð/',
@@ -500,8 +541,8 @@
 
   let currentVideoId = '';
   let currentTitle = '';
-  let cues = []; // [{ start, end, text, words: [{ text, offset }] }]
-  let translations = new Map(); // index -> string
+  let cues = [];
+  let translations = new Map();
   let activeCueIdx = -1;
   let lastRenderedCueIdx = -1;
   let lastActiveWordIdx = -1;
@@ -510,7 +551,9 @@
   let syncTimer = null;
 
   let menuVisible = true;
+  let menuCol = 0; // 0 = videos, 1 = quick settings
   let menuFocusIdx = 0;
+  let setFocusIdx = 0;
 
   // --- AndroidBridge Promise Wrapper ---
   const pendingCalls = new Map();
@@ -563,7 +606,7 @@
 
   function saveSettings() {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
-    updateMenuStatus();
+    renderSettingsList();
   }
 
   function loadIpaCache() {
@@ -594,9 +637,7 @@
       const raw = localStorage.getItem(videoCacheKey(videoId, provider, lang));
       if (!raw) return null;
       return JSON.parse(raw);
-    } catch (_) {
-      return null;
-    }
+    } catch (_) { return null; }
   }
 
   function saveVideoCache(videoId, provider, lang, mapObj) {
@@ -617,7 +658,7 @@
 
   // --- Toast & HUD ---
   let toastTimer = null;
-  function showToast(msg, ms = 2600) {
+  function showToast(msg, ms = 2400) {
     const el = document.getElementById('toast');
     el.textContent = msg;
     el.classList.add('show');
@@ -652,7 +693,7 @@
     pill.classList.add('visible');
   }
 
-  // --- Menu UI ---
+  // --- Menu UI (2-Column D-Pad) ---
   function getMenuItems() {
     const items = [];
     if (currentVideoId) {
@@ -666,6 +707,37 @@
     return items.concat(SAMPLE_VIDEOS);
   }
 
+  function getQuickSettings() {
+    return [
+      { key: 'provider', label: 'Engine', val: engineDisplayName() },
+      { key: 'showPhonetics', label: 'IPA Phonetics', val: settings.showPhonetics ? 'ON' : 'OFF' },
+      { key: 'karaokeHighlight', label: 'Karaoke Highlight', val: settings.karaokeHighlight ? 'ON' : 'OFF' },
+      { key: 'blurTranslation', label: 'Blur Translation', val: settings.blurTranslation ? 'ON' : 'OFF' }
+    ];
+  }
+
+  function renderSettingsList() {
+    const el = document.getElementById('settings-list');
+    const items = getQuickSettings();
+    if (setFocusIdx >= items.length) setFocusIdx = items.length - 1;
+    if (setFocusIdx < 0) setFocusIdx = 0;
+
+    el.innerHTML = '';
+    items.forEach((it, idx) => {
+      const div = document.createElement('div');
+      div.className = 'set-item' + (menuCol === 1 && idx === setFocusIdx ? ' focused' : '');
+      div.innerHTML = `<span></span><span class="set-val"></span>`;
+      div.children[0].textContent = it.label;
+      div.children[1].textContent = it.val;
+      div.onclick = () => {
+        menuCol = 1;
+        setFocusIdx = idx;
+        activateSettingItem();
+      };
+      el.appendChild(div);
+    });
+  }
+
   function renderMenu() {
     const list = document.getElementById('menu-list');
     const items = getMenuItems();
@@ -675,26 +747,25 @@
     list.innerHTML = '';
     items.forEach((item, idx) => {
       const div = document.createElement('div');
-      div.className = 'menu-item' + (idx === menuFocusIdx ? ' focused' : '');
+      const isFocused = menuCol === 0 && idx === menuFocusIdx;
+      div.className = 'menu-item' + (isFocused ? ' focused' : '');
       div.innerHTML =
-        `<div><div class="menu-item-title"></div><div class="menu-item-sub"></div></div>` +
+        `<div class="menu-item-main"><div class="menu-item-title"></div><div class="menu-item-sub"></div></div>` +
         `<span class="menu-tag"></span>`;
       div.querySelector('.menu-item-title').textContent = item.title;
       div.querySelector('.menu-item-sub').textContent = item.sub;
       div.querySelector('.menu-tag').textContent = item.tag;
       div.onclick = () => {
+        menuCol = 0;
         menuFocusIdx = idx;
         activateMenuItem();
       };
       list.appendChild(div);
+      if (isFocused) {
+        try { div.scrollIntoView({ block: 'nearest' }); } catch (_) {}
+      }
     });
-    updateMenuStatus();
-  }
-
-  function updateMenuStatus() {
-    document.getElementById('st-engine').textContent = engineDisplayName();
-    document.getElementById('st-lang').textContent = (settings.targetLang || 'vi').toUpperCase();
-    document.getElementById('st-ipa').textContent = settings.showPhonetics ? 'ON' : 'OFF';
+    renderSettingsList();
   }
 
   function setMenuVisible(show) {
@@ -720,6 +791,33 @@
     loadVideo(chosen.id);
   }
 
+  function activateSettingItem() {
+    const items = getQuickSettings();
+    const chosen = items[setFocusIdx];
+    if (!chosen) return;
+    if (chosen.key === 'provider') {
+      const curIdx = PROVIDERS.indexOf(settings.provider);
+      settings.provider = PROVIDERS[(curIdx + 1) % PROVIDERS.length];
+      cloudFallbackActive = false;
+      saveSettings();
+      showToast('Engine: ' + engineDisplayName(), 1800);
+      if (currentVideoId) restartTranslationForCurrentVideo();
+    } else if (chosen.key === 'showPhonetics') {
+      settings.showPhonetics = !settings.showPhonetics;
+      saveSettings();
+      lastRenderedCueIdx = -1;
+      showToast('IPA Phonetics: ' + (settings.showPhonetics ? 'ON' : 'OFF'), 1400);
+    } else if (chosen.key === 'karaokeHighlight') {
+      settings.karaokeHighlight = !settings.karaokeHighlight;
+      saveSettings();
+      lastRenderedCueIdx = -1;
+      showToast('Karaoke: ' + (settings.karaokeHighlight ? 'ON' : 'OFF'), 1400);
+    } else if (chosen.key === 'blurTranslation') {
+      toggleBlur();
+    }
+    renderMenu();
+  }
+
   function initQrRemote() {
     let url = 'http://192.168.x.x:8765';
     try {
@@ -729,7 +827,7 @@
     } catch (_) {}
     document.getElementById('remote-url').textContent = url;
     const qrImg = document.getElementById('qr-img');
-    qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=' + encodeURIComponent(url);
+    qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data=' + encodeURIComponent(url);
     qrImg.onerror = () => { qrImg.style.display = 'none'; };
   }
 
@@ -752,7 +850,7 @@
     return '';
   }
 
-  // --- Parse json3 or XML TimedText ---
+  // --- Parse json3, srv3 XML, or Legacy XML TimedText ---
   function parseTimedText(raw) {
     if (!raw || !raw.trim()) return [];
     const trimmed = raw.trim();
@@ -782,17 +880,13 @@
           if (!fullText) continue;
           out.push({ start, end: start + dur, text: fullText, words });
         }
-        // Clamp overlapping end times cleanly
         for (let i = 0; i < out.length - 1; i++) {
-          if (out[i].end > out[i + 1].start) {
-            out[i].end = out[i + 1].start;
-          }
+          if (out[i].end > out[i + 1].start) out[i].end = out[i + 1].start;
         }
         return out;
       } catch (_) {}
     }
 
-    // Fallback XML parser (supports both srv3 <p t="ms" d="ms"> and legacy <text start="s" dur="s">)
     try {
       const doc = new DOMParser().parseFromString(trimmed, 'text/xml');
       const pNodes = doc.querySelectorAll('p[t]');
@@ -869,7 +963,7 @@
       videoId: videoId,
       playerVars: {
         autoplay: 1,
-        controls: 1,
+        controls: 0,
         rel: 0,
         modestbranding: 1,
         cc_load_policy: 0,
@@ -882,6 +976,21 @@
         }
       }
     });
+  }
+
+  function restartTranslationForCurrentVideo() {
+    cloudFallbackActive = false;
+    translations = new Map();
+    const cached = loadVideoCache(currentVideoId, settings.provider, settings.targetLang);
+    if (cached) {
+      for (const [k, v] of Object.entries(cached)) {
+        const idx = Number(k);
+        if (!Number.isNaN(idx) && v) translations.set(idx, v);
+      }
+    }
+    prefetchRunId++;
+    updateHudProgress();
+    startBackgroundPrefetch(prefetchRunId);
   }
 
   // --- Load Video & Fetch Captions ---
@@ -922,7 +1031,6 @@
       return;
     }
 
-    // Hydrate cached translations if available
     const cached = loadVideoCache(vid, settings.provider, settings.targetLang);
     if (cached && typeof cached === 'object') {
       for (const [k, v] of Object.entries(cached)) {
@@ -939,7 +1047,7 @@
     startBackgroundPrefetch(prefetchRunId);
   }
 
-  // --- Translation & IPA Prefetch Loop (runs even while paused) ---
+  // --- Translation & IPA Prefetch Loop ---
   async function translateBatch(indices) {
     const texts = indices.map((i) => cues[i].text);
     const targetLang = settings.targetLang || 'vi';
@@ -948,7 +1056,7 @@
     if (useCloud) {
       if (!settings.cloudPassword) {
         cloudFallbackActive = true;
-        showToast('Cloud AI password not set — using Microsoft Translate', 3000);
+        showToast('Cloud AI password not set — using Microsoft Translate', 2800);
       } else {
         const providerName = settings.provider === 'vps_gemini' ? 'gemini' : 'claude';
         const body = JSON.stringify({
@@ -962,7 +1070,7 @@
           return res.translations;
         }
         cloudFallbackActive = true;
-        showToast('Cloud AI unavailable — switched to Microsoft Translate', 3400);
+        showToast('Cloud AI unavailable — switched to Microsoft Translate', 3000);
       }
     }
 
@@ -975,13 +1083,11 @@
       return out;
     }
 
-    // Default: Microsoft Translate (Natural) batch API
     const msRes = await callNative('translateMicrosoftBatch', JSON.stringify(texts), targetLang);
     if (msRes.ok && Array.isArray(msRes.translations)) {
       return msRes.translations;
     }
 
-    // Fallback to Google single-line if Microsoft fails
     const fb = [];
     for (const t of texts) {
       const r = await callNative('translateGoogle', t, targetLang);
@@ -1014,16 +1120,11 @@
     if (res.ok && res.data && typeof res.data === 'object') {
       let added = 0;
       for (const [k, v] of Object.entries(res.data)) {
-        if (v) {
-          ipaDict[k] = v;
-          added++;
-        }
+        if (v) { ipaDict[k] = v; added++; }
       }
       if (added > 0) {
         saveIpaCache();
-        if (activeCueIdx >= 0) {
-          lastRenderedCueIdx = -1; // refresh IPA on active cue
-        }
+        if (activeCueIdx >= 0) lastRenderedCueIdx = -1;
       }
     }
   }
@@ -1035,37 +1136,28 @@
     while (runId === prefetchRunId && cues.length > 0) {
       const startFrom = Math.max(0, activeCueIdx);
       const batch = [];
-
-      // Prioritize cues from current playback position onward
       for (let i = startFrom; i < cues.length && batch.length < BATCH_SIZE; i++) {
         if (!translations.has(i)) batch.push(i);
       }
-      // Wrap around to earlier untranslated cues
       if (batch.length < BATCH_SIZE) {
         for (let i = 0; i < startFrom && batch.length < BATCH_SIZE; i++) {
           if (!translations.has(i)) batch.push(i);
         }
       }
-
       if (!batch.length) {
         updateHudProgress();
         break;
       }
 
-      // Fetch IPA in parallel for this batch
       prefetchIpaForIndices(batch, runId);
-
       const translated = await translateBatch(batch);
       if (runId !== prefetchRunId) return;
 
       batch.forEach((cueIdx, j) => {
         const txt = translated[j];
-        if (txt && typeof txt === 'string') {
-          translations.set(cueIdx, txt);
-        }
+        if (txt && typeof txt === 'string') translations.set(cueIdx, txt);
       });
 
-      // Persist progress to localStorage cache
       const obj = {};
       translations.forEach((v, k) => { obj[k] = v; });
       const activeProv = cloudFallbackActive ? 'microsoft' : settings.provider;
@@ -1073,8 +1165,7 @@
 
       updateHudProgress();
       if (batch.includes(activeCueIdx)) {
-        const trEl = document.getElementById('sub-trans');
-        trEl.textContent = translations.get(activeCueIdx) || '';
+        document.getElementById('sub-trans').textContent = translations.get(activeCueIdx) || '';
       }
 
       await new Promise((r) => setTimeout(r, 120));
@@ -1100,7 +1191,6 @@
       }
       return best;
     }
-    // Weighted character fallback
     const dur = Math.max(0.4, cue.end - cue.start);
     const totalChars = cue.words.reduce((acc, w) => acc + Math.max(2, w.text.length), 0);
     const frac = Math.max(0, Math.min(0.999, rel / dur));
@@ -1216,16 +1306,40 @@
   // --- TV Remote D-Pad Handler ---
   window.onTvKey = function (key) {
     if (menuVisible) {
-      const count = getMenuItems().length;
-      if (key === 'UP') {
-        menuFocusIdx = (menuFocusIdx - 1 + count) % count;
+      if (key === 'LEFT') {
+        menuCol = 0;
+        renderMenu();
+      } else if (key === 'RIGHT') {
+        menuCol = 1;
+        renderMenu();
+      } else if (key === 'UP') {
+        if (menuCol === 0) {
+          const count = getMenuItems().length;
+          menuFocusIdx = (menuFocusIdx - 1 + count) % count;
+        } else {
+          const count = getQuickSettings().length;
+          setFocusIdx = (setFocusIdx - 1 + count) % count;
+        }
         renderMenu();
       } else if (key === 'DOWN') {
-        menuFocusIdx = (menuFocusIdx + 1) % count;
+        if (menuCol === 0) {
+          const count = getMenuItems().length;
+          menuFocusIdx = (menuFocusIdx + 1) % count;
+        } else {
+          const count = getQuickSettings().length;
+          setFocusIdx = (setFocusIdx + 1) % count;
+        }
         renderMenu();
       } else if (key === 'OK') {
-        activateMenuItem();
-      } else if ((key === 'BACK' || key === 'MENU') && currentVideoId) {
+        if (menuCol === 0) activateMenuItem();
+        else activateSettingItem();
+      } else if (key === 'BACK') {
+        if (currentVideoId) {
+          setMenuVisible(false);
+        } else if (window.AndroidBridge && window.AndroidBridge.exitApp) {
+          window.AndroidBridge.exitApp();
+        }
+      } else if (key === 'MENU' && currentVideoId) {
         setMenuVisible(false);
       }
       return;
@@ -1243,6 +1357,24 @@
         break;
     }
   };
+
+  // Keyboard fallback (Bluetooth keyboard / desktop preview)
+  window.addEventListener('keydown', (e) => {
+    const map = {
+      ArrowUp: 'UP',
+      ArrowDown: 'DOWN',
+      ArrowLeft: 'LEFT',
+      ArrowRight: 'RIGHT',
+      Enter: 'OK',
+      ' ': 'OK',
+      Escape: 'BACK',
+      Backspace: 'BACK'
+    };
+    if (map[e.key]) {
+      e.preventDefault();
+      window.onTvKey(map[e.key]);
+    }
+  });
 
   // --- iPhone LAN Remote Command Handler ---
   window.onLanRemoteCommand = function (action, payload) {
@@ -1279,18 +1411,7 @@
       showToast('✓ Settings updated from Remote', 2200);
 
       if (currentVideoId && (prevProvider !== settings.provider || prevLang !== settings.targetLang)) {
-        cloudFallbackActive = false;
-        translations = new Map();
-        const cached = loadVideoCache(currentVideoId, settings.provider, settings.targetLang);
-        if (cached) {
-          for (const [k, v] of Object.entries(cached)) {
-            const idx = Number(k);
-            if (!Number.isNaN(idx) && v) translations.set(idx, v);
-          }
-        }
-        prefetchRunId++;
-        updateHudProgress();
-        startBackgroundPrefetch(prefetchRunId);
+        restartTranslationForCurrentVideo();
       }
     }
   };
@@ -1299,7 +1420,6 @@
   initQrRemote();
   renderMenu();
 
-  // Load YouTube IFrame API asynchronously
   const tag = document.createElement('script');
   tag.src = 'https://www.youtube.com/iframe_api';
   document.head.appendChild(tag);

@@ -31,23 +31,23 @@ jobs:
 
       - name: Prepare APK artifact
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk dual-subtitle-tv-v1.0.1.apk
-          ls -lh dual-subtitle-tv-v1.0.1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dual-subtitle-tv-v1.0.2.apk
+          ls -lh dual-subtitle-tv-v1.0.2.apk
 
       - name: Upload APK workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: dual-subtitle-tv-apk
-          path: dual-subtitle-tv-v1.0.1.apk
+          path: dual-subtitle-tv-v1.0.2.apk
 
-      - name: Publish GitHub Release v1.0.1
+      - name: Publish GitHub Release v1.0.2
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v1.0.1 >/dev/null 2>&1; then
-            gh release upload v1.0.1 dual-subtitle-tv-v1.0.1.apk --clobber
+          if gh release view v1.0.2 >/dev/null 2>&1; then
+            gh release upload v1.0.2 dual-subtitle-tv-v1.0.2.apk --clobber
           else
-            gh release create v1.0.1 dual-subtitle-tv-v1.0.1.apk \
-              --title "Dual Subtitle TV v1.0.1" \
-              --notes "Fix YouTube subtitle parsing: properly replace fmt=srv3 with fmt=json3 for Karaoke word timing and add full srv3 XML fallback parser."
+            gh release create v1.0.2 dual-subtitle-tv-v1.0.2.apk \
+              --title "Dual Subtitle TV v1.0.2" \
+              --notes "Fix 55-inch / 960x540 Android TV viewport scaling (100% viewport-relative layout with overscan safe margins), add 2-column D-pad navigation with Quick Settings on TV, consume both ACTION_DOWN/UP cleanly, and allow BACK on Home screen to exit app."
           fi
