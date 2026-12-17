@@ -792,9 +792,44 @@
       } catch (_) {}
     }
 
-    // Fallback XML parser
+    // Fallback XML parser (supports both srv3 <p t="ms" d="ms"> and legacy <text start="s" dur="s">)
     try {
       const doc = new DOMParser().parseFromString(trimmed, 'text/xml');
+      const pNodes = doc.querySelectorAll('p[t]');
+      if (pNodes.length > 0) {
+        const out = [];
+        pNodes.forEach((p) => {
+          const start = parseFloat(p.getAttribute('t') || '0') / 1000;
+          const dur = parseFloat(p.getAttribute('d') || '2800') / 1000;
+          const sNodes = p.querySelectorAll('s');
+          const words = [];
+          let fullText = '';
+          if (sNodes.length > 0) {
+            sNodes.forEach((s) => {
+              const txt = (s.textContent || '').replace(/\s+/g, ' ').trim();
+              if (!txt) return;
+              const off = parseFloat(s.getAttribute('t') || '0') / 1000;
+              txt.split(' ').forEach((w) => {
+                if (w) words.push({ text: w, offset: off });
+              });
+              fullText += (fullText ? ' ' : '') + txt;
+            });
+          } else {
+            fullText = (p.textContent || '').replace(/\s+/g, ' ').trim();
+            if (fullText) {
+              fullText.split(' ').forEach((w) => {
+                if (w) words.push({ text: w, offset: null });
+              });
+            }
+          }
+          if (fullText) out.push({ start, end: start + dur, text: fullText, words });
+        });
+        for (let i = 0; i < out.length - 1; i++) {
+          if (out[i].end > out[i + 1].start) out[i].end = out[i + 1].start;
+        }
+        return out;
+      }
+
       const nodes = doc.querySelectorAll('text');
       const out = [];
       nodes.forEach((n) => {

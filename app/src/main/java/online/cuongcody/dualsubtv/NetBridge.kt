@@ -141,13 +141,19 @@ object NetBridge {
         }
 
         // Request json3 format first (includes per-word tOffsetMs for Karaoke!)
-        val json3Url = if (chosenBaseUrl.contains("fmt=")) chosenBaseUrl else "$chosenBaseUrl&fmt=json3"
+        // Note: InnerTube ANDROID baseUrl already contains "fmt=srv3", so replace it with "fmt=json3".
+        val fmtRegex = Regex("([?&])fmt=[^&]+")
+        val json3Url = if (fmtRegex.containsMatchIn(chosenBaseUrl)) {
+            chosenBaseUrl.replace(fmtRegex, "$1fmt=json3")
+        } else {
+            "$chosenBaseUrl&fmt=json3"
+        }
         val (capCode, capBody) = httpRequest(json3Url, headers = mapOf("User-Agent" to ANDROID_UA))
-        val finalBody = if (capCode in 200..299 && capBody.length > 20) {
+        val finalBody = if (capCode in 200..299 && capBody.trimStart().startsWith("{")) {
             capBody
         } else {
             val (xmlCode, xmlBody) = httpRequest(chosenBaseUrl, headers = mapOf("User-Agent" to ANDROID_UA))
-            if (xmlCode in 200..299) xmlBody else ""
+            if (xmlCode in 200..299 && xmlBody.isNotBlank()) xmlBody else capBody
         }
 
         return JSONObject()
