@@ -112,14 +112,16 @@
     background: rgba(15, 23, 42, 0.95);
     border: 1px solid rgba(99, 102, 241, 0.65);
     color: #f8fafc;
-    padding: 1vh 2vw;
-    border-radius: 999px;
-    font-size: clamp(12px, 2vh, 18px);
+    padding: 1.1vh 2.2vw;
+    border-radius: clamp(10px, 1.8vh, 18px);
+    font-size: clamp(12px, 2.2vh, 20px);
     font-weight: 600;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s ease, transform 0.2s ease;
-    white-space: nowrap;
+    max-width: 80vw;
+    text-align: center;
+    line-height: 1.35;
   }
   #toast.show {
     opacity: 1;
@@ -130,20 +132,21 @@
   #sub-overlay {
     position: fixed;
     left: 50%;
-    bottom: 4.5vh;
+    bottom: 6vh;
     transform: translateX(-50%);
     z-index: 15;
-    width: 90vw;
+    width: 88vw;
     display: flex;
     flex-direction: column;
     align-items: center;
     pointer-events: none;
   }
   #sub-box {
-    background: rgba(7, 11, 20, 0.82);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(5, 8, 15, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: clamp(10px, 1.8vh, 18px);
-    padding: 1.4vh 2.4vw 1.6vh;
+    padding: 1.2vh 2.6vw 1.6vh;
+    box-shadow: 0 1vh 4vh rgba(0, 0, 0, 0.45);
     text-align: center;
     max-width: 100%;
     opacity: 0;
@@ -173,7 +176,7 @@
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
   }
   .w-txt {
-    font-size: clamp(18px, 3.8vh, 40px);
+    font-size: clamp(20px, 4.4vh, 48px);
     font-weight: 700;
     color: #ffffff;
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
@@ -187,13 +190,20 @@
     text-shadow: 0 0 14px rgba(250, 204, 21, 0.55), 0 2px 6px rgba(0, 0, 0, 0.95);
   }
   #sub-trans {
-    margin-top: 0.9vh;
-    font-size: clamp(15px, 3.1vh, 32px);
+    margin-top: 1vh;
+    padding-top: 0.9vh;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: clamp(16px, 3.5vh, 38px);
     font-weight: 600;
     color: var(--trans);
     line-height: 1.28;
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
     transition: filter 0.18s ease, opacity 0.18s ease;
+  }
+  #sub-trans.pending {
+    color: var(--muted);
+    font-size: clamp(12px, 2.2vh, 22px);
+    font-style: italic;
   }
   #sub-trans.blurred {
     filter: blur(10px);
@@ -418,6 +428,114 @@
     color: #fff;
     margin-right: 0.25vw;
   }
+
+  /* Centered status card: loading spinner / error with retry */
+  #status-card {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 25;
+    width: min(64vw, 860px);
+    padding: 3.2vh 3vw;
+    border-radius: clamp(12px, 2.2vh, 22px);
+    background: rgba(9, 13, 24, 0.93);
+    border: 1px solid var(--border);
+    box-shadow: 0 2vh 8vh rgba(0, 0, 0, 0.6);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.4vh;
+    text-align: center;
+  }
+  #status-card.visible { display: flex; }
+  #status-card.error { border-color: rgba(248, 113, 113, 0.6); }
+  .status-spinner {
+    width: clamp(28px, 6vh, 56px);
+    height: clamp(28px, 6vh, 56px);
+    border-radius: 50%;
+    border: clamp(3px, 0.6vh, 5px) solid rgba(255, 255, 255, 0.15);
+    border-top-color: var(--accent);
+    animation: spin 0.9s linear infinite;
+  }
+  #status-card.error .status-spinner { display: none; }
+  .status-icon {
+    display: none;
+    width: clamp(28px, 6vh, 56px);
+    height: clamp(28px, 6vh, 56px);
+    border-radius: 50%;
+    background: rgba(248, 113, 113, 0.18);
+    color: #f87171;
+    font-size: clamp(18px, 3.6vh, 34px);
+    font-weight: 800;
+    place-items: center;
+  }
+  #status-card.error .status-icon { display: grid; }
+  #status-title {
+    font-size: clamp(16px, 3.2vh, 30px);
+    font-weight: 700;
+  }
+  #status-msg {
+    font-size: clamp(12px, 2.2vh, 20px);
+    color: #cbd5e1;
+    line-height: 1.45;
+    max-width: 100%;
+  }
+  #status-hint {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6vh 1.6vw;
+    font-size: clamp(11px, 1.9vh, 17px);
+    color: var(--muted);
+  }
+  #status-hint:empty { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Now-playing pill (top-left, auto-hides) */
+  #now-playing {
+    position: fixed;
+    top: 3vh;
+    left: 3vw;
+    z-index: 20;
+    max-width: 58vw;
+    padding: 1vh 1.4vw;
+    border-radius: clamp(10px, 1.6vh, 16px);
+    background: rgba(10, 15, 28, 0.84);
+    border: 1px solid var(--border);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+  #now-playing.visible { opacity: 1; }
+  #np-title {
+    font-size: clamp(13px, 2.4vh, 22px);
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #np-meta {
+    margin-top: 0.3vh;
+    font-size: clamp(10px, 1.7vh, 15px);
+    color: var(--muted);
+  }
+
+  /* Video thumbnails in the home list */
+  .menu-thumb {
+    width: clamp(64px, 13.5vh, 128px);
+    aspect-ratio: 16 / 9;
+    height: auto;
+    border-radius: clamp(6px, 1vh, 10px);
+    object-fit: cover;
+    background: #1e293b;
+    flex-shrink: 0;
+  }
+  .menu-item.focused .menu-item-title { color: #fff; }
+  .set-item .set-val::before { content: '‹ '; opacity: 0; }
+  .set-item .set-val::after { content: ' ›'; opacity: 0; }
+  .set-item.focused .set-val::before,
+  .set-item.focused .set-val::after { opacity: 0.8; }
 </style>
 </head>
 <body>
@@ -441,6 +559,19 @@
 
 <div id="toast"></div>
 
+<div id="now-playing">
+  <div id="np-title"></div>
+  <div id="np-meta"></div>
+</div>
+
+<div id="status-card" role="status" aria-live="polite">
+  <div class="status-spinner"></div>
+  <div class="status-icon">!</div>
+  <div id="status-title"></div>
+  <div id="status-msg"></div>
+  <div id="status-hint"></div>
+</div>
+
 <div id="sub-overlay">
   <div id="sub-box">
     <div id="sub-orig"></div>
@@ -459,7 +590,7 @@
         </div>
       </div>
 
-      <div class="section-label">Quick Start Videos (↑ / ↓ select · OK play · → settings)</div>
+      <div class="section-label">Watch (↑ / ↓ select · OK play · → settings)</div>
       <div class="video-list" id="menu-list"></div>
 
       <div class="keys-bar">
@@ -496,6 +627,29 @@
   const SETTINGS_KEY = 'dstv_settings_v1';
   const CACHE_INDEX_KEY = 'dstv_cache_idx_v1';
   const IPA_CACHE_KEY = 'dstv_ipa_cache_v1';
+  const RECENT_KEY = 'dstv_recent_v1';
+  const MAX_RECENT_VIDEOS = 6;
+  const YT_API_TIMEOUT_MS = 15000;
+  const CAPTION_RETRY_DELAY_MS = 2500;
+  const RETRYABLE_CAPTION_ERRORS = ['BLOCKED', 'EMPTY', 'NETWORK', 'UNKNOWN'];
+  const TARGET_LANGS = [
+    { code: 'vi', name: 'Vietnamese' },
+    { code: 'en', name: 'English' },
+    { code: 'ja', name: 'Japanese' },
+    { code: 'ko', name: 'Korean' },
+    { code: 'zh-CN', name: 'Chinese (Simplified)' },
+    { code: 'fr', name: 'French' },
+    { code: 'es', name: 'Spanish' }
+  ];
+  const PLAYER_ERROR_MESSAGES = {
+    2: 'Invalid video ID.',
+    5: 'This TV\'s web player cannot play this video.',
+    100: 'Video not found, removed, or private.',
+    101: 'The owner does not allow this video to play outside YouTube.',
+    150: 'The owner does not allow this video to play outside YouTube.',
+    152: 'YouTube refused to embed this video here.',
+    153: 'YouTube refused to embed this video here.'
+  };
   const MAX_CACHED_VIDEOS = 20;
   const BATCH_SIZE = 15;
   const RING_CIRC = 87.96;
@@ -549,6 +703,10 @@
   let cloudFallbackActive = false;
   let prefetchRunId = 0;
   let syncTimer = null;
+  let statusKind = 'idle'; // 'idle' | 'loading' | 'error'
+  let statusRetryAction = null;
+  let nowPlayingTimer = null;
+  let ytApiWatchdog = null;
 
   let menuVisible = true;
   let menuCol = 0; // 0 = videos, 1 = quick settings
@@ -656,6 +814,19 @@
     } catch (_) {}
   }
 
+  function loadRecentVideos() {
+    try {
+      const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+      return Array.isArray(list) ? list.filter((v) => v && typeof v.id === 'string') : [];
+    } catch (_) { return []; }
+  }
+
+  function rememberRecentVideo(id, title, author) {
+    const list = loadRecentVideos().filter((v) => v.id !== id);
+    list.unshift({ id, title: title || id, author: author || '' });
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, MAX_RECENT_VIDEOS))); } catch (_) {}
+  }
+
   // --- Toast & HUD ---
   let toastTimer = null;
   function showToast(msg, ms = 2400) {
@@ -664,6 +835,47 @@
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  function showStatus(kind, title, message, hints, retryAction) {
+    const card = document.getElementById('status-card');
+    statusKind = kind;
+    statusRetryAction = retryAction || null;
+    card.classList.toggle('error', kind === 'error');
+    document.getElementById('status-title').textContent = title;
+    document.getElementById('status-msg').textContent = message || '';
+    const hintEl = document.getElementById('status-hint');
+    hintEl.innerHTML = '';
+    (hints || []).forEach(([key, label]) => {
+      const span = document.createElement('span');
+      span.innerHTML = '<span class="kbd"></span>';
+      span.firstChild.textContent = key;
+      span.appendChild(document.createTextNode(label));
+      hintEl.appendChild(span);
+    });
+    card.classList.add('visible');
+  }
+
+  function hideStatus() {
+    statusKind = 'idle';
+    statusRetryAction = null;
+    document.getElementById('status-card').classList.remove('visible');
+  }
+
+  function showError(title, message, retryAction) {
+    const hints = retryAction
+      ? [['OK', 'Retry'], ['BACK', 'Menu'], ['Any key', 'Dismiss']]
+      : [['BACK', 'Menu'], ['Any key', 'Dismiss']];
+    showStatus('error', title, message, hints, retryAction);
+  }
+
+  function showNowPlaying(title, meta) {
+    const el = document.getElementById('now-playing');
+    document.getElementById('np-title').textContent = title;
+    document.getElementById('np-meta').textContent = meta;
+    el.classList.add('visible');
+    clearTimeout(nowPlayingTimer);
+    nowPlayingTimer = setTimeout(() => el.classList.remove('visible'), 5000);
   }
 
   function engineDisplayName() {
@@ -696,19 +908,37 @@
   // --- Menu UI (2-Column D-Pad) ---
   function getMenuItems() {
     const items = [];
+    const seen = new Set();
     if (currentVideoId) {
       items.push({
         id: '__resume__',
-        title: '▶ Resume Current Video',
-        sub: currentTitle || currentVideoId,
+        thumbId: currentVideoId,
+        title: '▶ Resume: ' + (currentTitle || currentVideoId),
+        sub: cues.length ? `${cues.length} subtitle lines` : 'Subtitles not loaded — OK to retry',
         tag: 'Playing'
       });
+      seen.add(currentVideoId);
     }
-    return items.concat(SAMPLE_VIDEOS);
+    for (const v of loadRecentVideos()) {
+      if (seen.has(v.id)) continue;
+      seen.add(v.id);
+      items.push({ id: v.id, thumbId: v.id, title: v.title, sub: v.author || 'Recently watched', tag: 'Recent' });
+    }
+    for (const v of SAMPLE_VIDEOS) {
+      if (seen.has(v.id)) continue;
+      items.push(Object.assign({ thumbId: v.id }, v));
+    }
+    return items;
+  }
+
+  function targetLangName(code) {
+    const found = TARGET_LANGS.find((l) => l.code === code);
+    return found ? found.name : code;
   }
 
   function getQuickSettings() {
     return [
+      { key: 'targetLang', label: 'Translate to', val: targetLangName(settings.targetLang) },
       { key: 'provider', label: 'Engine', val: engineDisplayName() },
       { key: 'showPhonetics', label: 'IPA Phonetics', val: settings.showPhonetics ? 'ON' : 'OFF' },
       { key: 'karaokeHighlight', label: 'Karaoke Highlight', val: settings.karaokeHighlight ? 'ON' : 'OFF' },
@@ -750,8 +980,12 @@
       const isFocused = menuCol === 0 && idx === menuFocusIdx;
       div.className = 'menu-item' + (isFocused ? ' focused' : '');
       div.innerHTML =
+        `<img class="menu-thumb" alt="">` +
         `<div class="menu-item-main"><div class="menu-item-title"></div><div class="menu-item-sub"></div></div>` +
         `<span class="menu-tag"></span>`;
+      const thumb = div.querySelector('.menu-thumb');
+      thumb.onerror = () => { thumb.style.visibility = 'hidden'; };
+      thumb.src = `https://i.ytimg.com/vi/${encodeURIComponent(item.thumbId)}/mqdefault.jpg`;
       div.querySelector('.menu-item-title').textContent = item.title;
       div.querySelector('.menu-item-sub').textContent = item.sub;
       div.querySelector('.menu-tag').textContent = item.tag;
@@ -772,6 +1006,7 @@
     menuVisible = show;
     const el = document.getElementById('menu-overlay');
     if (show) {
+      hideStatus();
       renderMenu();
       el.classList.remove('hidden');
     } else {
@@ -784,6 +1019,10 @@
     const chosen = items[menuFocusIdx];
     if (!chosen) return;
     if (chosen.id === '__resume__') {
+      if (!cues.length) {
+        loadVideo(currentVideoId);
+        return;
+      }
       setMenuVisible(false);
       if (ytPlayer && ytPlayer.playVideo) ytPlayer.playVideo();
       return;
@@ -795,7 +1034,13 @@
     const items = getQuickSettings();
     const chosen = items[setFocusIdx];
     if (!chosen) return;
-    if (chosen.key === 'provider') {
+    if (chosen.key === 'targetLang') {
+      const curIdx = TARGET_LANGS.findIndex((l) => l.code === settings.targetLang);
+      settings.targetLang = TARGET_LANGS[(curIdx + 1) % TARGET_LANGS.length].code;
+      saveSettings();
+      showToast('Translate to: ' + targetLangName(settings.targetLang), 1600);
+      if (currentVideoId && cues.length) restartTranslationForCurrentVideo();
+    } else if (chosen.key === 'provider') {
       const curIdx = PROVIDERS.indexOf(settings.provider);
       settings.provider = PROVIDERS[(curIdx + 1) % PROVIDERS.length];
       cloudFallbackActive = false;
@@ -943,6 +1188,7 @@
   // --- YouTube IFrame API ---
   window.onYouTubeIframeAPIReady = function () {
     ytApiReady = true;
+    clearTimeout(ytApiWatchdog);
     if (pendingVideoId) {
       const vid = pendingVideoId;
       pendingVideoId = null;
@@ -950,9 +1196,48 @@
     }
   };
 
+  function injectYouTubeApi() {
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.onerror = () => reportYouTubeApiFailure();
+    document.head.appendChild(tag);
+    clearTimeout(ytApiWatchdog);
+    ytApiWatchdog = setTimeout(() => {
+      if (!ytApiReady) reportYouTubeApiFailure();
+    }, YT_API_TIMEOUT_MS);
+  }
+
+  function reportYouTubeApiFailure() {
+    if (ytApiReady || !pendingVideoId || menuVisible) return;
+    showError(
+      'YouTube player could not load',
+      'Check that the TV is connected to the internet, then retry.',
+      () => {
+        showStatus('loading', 'Loading YouTube player…', '', []);
+        injectYouTubeApi();
+      }
+    );
+  }
+
+  function handlePlayerError(e) {
+    const code = e && typeof e.data === 'number' ? e.data : -1;
+    const msg = PLAYER_ERROR_MESSAGES[code] || `YouTube player error (${code}).`;
+    showError('Video cannot play', msg, () => {
+      hideStatus();
+      if (ytPlayer && ytPlayer.loadVideoById) ytPlayer.loadVideoById(currentVideoId);
+    });
+  }
+
+  // Our overlay replaces YouTube's own captions; showing both stacks two subtitle lines.
+  function hideNativeCaptions(player) {
+    try { player.unloadModule('captions'); } catch (_) {}
+    try { player.unloadModule('cc'); } catch (_) {}
+  }
+
   function mountYouTubePlayer(videoId) {
     if (!ytApiReady || !window.YT || !window.YT.Player) {
       pendingVideoId = videoId;
+      setTimeout(reportYouTubeApiFailure, YT_API_TIMEOUT_MS);
       return;
     }
     if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
@@ -972,8 +1257,13 @@
       },
       events: {
         onReady: (e) => {
+          hideNativeCaptions(e.target);
           try { e.target.playVideo(); } catch (_) {}
-        }
+        },
+        onStateChange: (e) => {
+          if (e.data === 1) hideNativeCaptions(e.target);
+        },
+        onError: handlePlayerError
       }
     });
   }
@@ -994,13 +1284,31 @@
   }
 
   // --- Load Video & Fetch Captions ---
-  async function loadVideo(urlOrId) {
-    const vid = extractVideoId(urlOrId);
-    if (!vid) {
-      showToast('Invalid YouTube URL');
-      return;
-    }
+  function delay(ms) {
+    return new Promise((r) => setTimeout(r, ms));
+  }
 
+  async function fetchCaptionsWithRetry(vid) {
+    let res = await callNative('fetchYouTubeVideo', vid, 'en');
+    const isRetryable = !res.ok && RETRYABLE_CAPTION_ERRORS.includes(res.errorCode || 'UNKNOWN');
+    if (!isRetryable || vid !== currentVideoId) return res;
+
+    showStatus('loading', 'Retrying subtitles…', res.error || '', []);
+    await delay(CAPTION_RETRY_DELAY_MS);
+    if (vid !== currentVideoId) return res;
+    res = await callNative('fetchYouTubeVideo', vid, 'en');
+    return res;
+  }
+
+  function describeTrack(res) {
+    const parts = [];
+    if (res.selectedName || res.selectedLang) parts.push(res.selectedName || res.selectedLang);
+    if (res.isAuto) parts.push('auto-generated');
+    parts.push(`${cues.length} lines`);
+    return parts.join(' · ');
+  }
+
+  function resetPlaybackState(vid) {
     prefetchRunId++;
     currentVideoId = vid;
     currentTitle = '';
@@ -1010,26 +1318,40 @@
     lastRenderedCueIdx = -1;
     lastActiveWordIdx = -1;
     cloudFallbackActive = false;
+    updateHudProgress();
+  }
 
+  async function loadVideo(urlOrId) {
+    const vid = extractVideoId(urlOrId);
+    if (!vid) {
+      showToast('Invalid YouTube link');
+      return;
+    }
+
+    const isSameVideo = vid === currentVideoId && ytPlayer;
+    resetPlaybackState(vid);
     setMenuVisible(false);
     document.getElementById('sub-box').classList.remove('visible');
-    showToast('Loading video & subtitles…');
-    mountYouTubePlayer(vid);
+    showStatus('loading', 'Loading subtitles…', 'Fetching captions from YouTube', []);
+    if (!isSameVideo) mountYouTubePlayer(vid);
 
-    const res = await callNative('fetchYouTubeVideo', vid, 'en');
+    const res = await fetchCaptionsWithRetry(vid);
     if (vid !== currentVideoId) return;
 
+    currentTitle = res.title || vid;
     if (!res.ok) {
-      showToast('Subtitle error: ' + (res.error || 'Failed'), 4000);
+      showError('Subtitles unavailable', res.error || 'Could not load subtitles.', () => loadVideo(vid));
       return;
     }
 
-    currentTitle = res.title || vid;
     cues = parseTimedText(res.timedText || '');
     if (!cues.length) {
-      showToast(res.error || 'No subtitles available for this video', 4000);
+      showError('Subtitles unavailable', 'The subtitle file could not be read.', () => loadVideo(vid));
       return;
     }
+
+    if (statusKind === 'loading') hideStatus();
+    rememberRecentVideo(vid, currentTitle, res.author);
 
     const cached = loadVideoCache(vid, settings.provider, settings.targetLang);
     if (cached && typeof cached === 'object') {
@@ -1042,7 +1364,7 @@
     }
 
     updateHudProgress();
-    showToast(`Loaded ${cues.length} subtitle lines`, 2200);
+    showNowPlaying(currentTitle, describeTrack(res));
     startSyncLoop();
     startBackgroundPrefetch(prefetchRunId);
   }
@@ -1094,6 +1416,13 @@
       fb.push(r.ok ? (r.translatedText || '') : '');
     }
     return fb;
+  }
+
+  function setTranslationText(idx) {
+    const transEl = document.getElementById('sub-trans');
+    const text = translations.get(idx);
+    transEl.textContent = text || 'Translating…';
+    transEl.classList.toggle('pending', !text);
   }
 
   function cleanWordForIpa(raw) {
@@ -1165,7 +1494,7 @@
 
       updateHudProgress();
       if (batch.includes(activeCueIdx)) {
-        document.getElementById('sub-trans').textContent = translations.get(activeCueIdx) || '';
+        setTranslationText(activeCueIdx);
       }
 
       await new Promise((r) => setTimeout(r, 120));
@@ -1235,7 +1564,7 @@
         origEl.appendChild(span);
       });
 
-      transEl.textContent = translations.get(idx) || '…';
+      setTranslationText(idx);
       transEl.classList.toggle('blurred', !!settings.blurTranslation);
       lastRenderedCueIdx = idx;
       lastActiveWordIdx = -1;
@@ -1345,6 +1674,17 @@
       return;
     }
 
+    if (statusKind === 'error') {
+      if (key === 'OK' && statusRetryAction) {
+        statusRetryAction();
+      } else if (key === 'BACK' || key === 'MENU') {
+        setMenuVisible(true);
+      } else {
+        hideStatus();
+      }
+      return;
+    }
+
     switch (key) {
       case 'OK': togglePlayPause(); break;
       case 'LEFT': jumpSentence(-1); break;
@@ -1420,9 +1760,7 @@
   initQrRemote();
   renderMenu();
 
-  const tag = document.createElement('script');
-  tag.src = 'https://www.youtube.com/iframe_api';
-  document.head.appendChild(tag);
+  injectYouTubeApi();
 })();
 </script>
 </body>

@@ -10,8 +10,6 @@ import java.net.URL
 import java.net.URLEncoder
 
 object NetBridge {
-    private const val INNERTUBE_URL = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
-    private const val ANDROID_UA = "com.google.android.youtube/20.10.38 (Linux; U; Android 14)"
     private const val CLOUD_BASE_URL = "https://cuongcody.online/dual-subtitle-studio/api/ai"
 
     @Volatile
@@ -20,7 +18,7 @@ object NetBridge {
     @Volatile
     private var msTokenExpiresAt: Long = 0L
 
-    private fun httpRequest(
+    internal fun httpRequest(
         urlStr: String,
         method: String = "GET",
         headers: Map<String, String> = emptyMap(),
@@ -56,116 +54,8 @@ object NetBridge {
         }
     }
 
-    fun fetchYouTubeVideo(videoId: String, preferredLang: String = "en"): String {
-        val payload = JSONObject().apply {
-            put("videoId", videoId)
-            put(
-                "context",
-                JSONObject().put(
-                    "client",
-                    JSONObject()
-                        .put("clientName", "ANDROID")
-                        .put("clientVersion", "20.10.38")
-                        .put("hl", "en")
-                        .put("gl", "US")
-                )
-            )
-        }
-
-        val (code, resp) = httpRequest(
-            urlStr = INNERTUBE_URL,
-            method = "POST",
-            headers = mapOf(
-                "Content-Type" to "application/json",
-                "User-Agent" to ANDROID_UA
-            ),
-            body = payload.toString()
-        )
-        if (code !in 200..299) {
-            return JSONObject().put("ok", false).put("error", "YouTube HTTP $code").toString()
-        }
-
-        val data = JSONObject(resp)
-        val details = data.optJSONObject("videoDetails")
-        val title = details?.optString("title", "") ?: ""
-        val author = details?.optString("author", "") ?: ""
-
-        val tracksArr = data.optJSONObject("captions")
-            ?.optJSONObject("playerCaptionsTracklistRenderer")
-            ?.optJSONArray("captionTracks")
-
-        if (tracksArr == null || tracksArr.length() == 0) {
-            val status = data.optJSONObject("playabilityStatus")?.optString("status", "") ?: ""
-            val reason = data.optJSONObject("playabilityStatus")?.optString("reason", "") ?: ""
-            return JSONObject()
-                .put("ok", true)
-                .put("title", title)
-                .put("author", author)
-                .put("tracks", JSONArray())
-                .put("timedText", "")
-                .put("error", if (reason.isNotEmpty()) "$status: $reason" else "No captions found")
-                .toString()
-        }
-
-        val tracksOut = JSONArray()
-        var chosenBaseUrl = ""
-        var chosenLang = ""
-        val pref = preferredLang.lowercase()
-
-        for (i in 0 until tracksArr.length()) {
-            val t = tracksArr.getJSONObject(i)
-            val lang = t.optString("languageCode", "")
-            val kind = t.optString("kind", "")
-            val isAuto = kind == "asr"
-            val name = t.optJSONObject("name")?.optString("simpleText", "")?.ifEmpty { lang } ?: lang
-            val baseUrl = t.optString("baseUrl", "")
-
-            tracksOut.put(
-                JSONObject()
-                    .put("languageCode", lang)
-                    .put("name", name)
-                    .put("isAuto", isAuto)
-            )
-
-            val langLower = lang.lowercase()
-            if (chosenBaseUrl.isEmpty()) {
-                chosenBaseUrl = baseUrl
-                chosenLang = lang
-            } else if (langLower == pref && !isAuto) {
-                chosenBaseUrl = baseUrl
-                chosenLang = lang
-            } else if (langLower.startsWith(pref) && chosenLang.lowercase() != pref) {
-                chosenBaseUrl = baseUrl
-                chosenLang = lang
-            }
-        }
-
-        // Request json3 format first (includes per-word tOffsetMs for Karaoke!)
-        // Note: InnerTube ANDROID baseUrl already contains "fmt=srv3", so replace it with "fmt=json3".
-        val fmtRegex = Regex("([?&])fmt=[^&]+")
-        val json3Url = if (fmtRegex.containsMatchIn(chosenBaseUrl)) {
-            chosenBaseUrl.replace(fmtRegex, "$1fmt=json3")
-        } else {
-            "$chosenBaseUrl&fmt=json3"
-        }
-        val (capCode, capBody) = httpRequest(json3Url, headers = mapOf("User-Agent" to ANDROID_UA))
-        val finalBody = if (capCode in 200..299 && capBody.trimStart().startsWith("{")) {
-            capBody
-        } else {
-            val (xmlCode, xmlBody) = httpRequest(chosenBaseUrl, headers = mapOf("User-Agent" to ANDROID_UA))
-            if (xmlCode in 200..299 && xmlBody.isNotBlank()) xmlBody else capBody
-        }
-
-        return JSONObject()
-            .put("ok", true)
-            .put("videoId", videoId)
-            .put("title", title)
-            .put("author", author)
-            .put("selectedLang", chosenLang)
-            .put("tracks", tracksOut)
-            .put("timedText", finalBody)
-            .toString()
-    }
+    fun fetchYouTubeVideo(videoId: String, preferredLang: String = "en"): String =
+        YouTubeCaptionFetcher.fetch(videoId, preferredLang)
 
     @Synchronized
     private fun getMicrosoftToken(): String {
